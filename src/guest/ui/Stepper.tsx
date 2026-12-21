@@ -24,7 +24,7 @@ export function Stepper({ label, quantity, onChange }: StepperProps) {
     <Inline gap="sm">
       <Button
         size="lg"
-        variant="outline"
+        variant="brandOutline"
         aria-label={`Remove one ${label}`}
         onClick={() => onChange(-1)}
       >
@@ -38,7 +38,7 @@ export function Stepper({ label, quantity, onChange }: StepperProps) {
       >
         {quantity}
       </Text>
-      <Button size="lg" variant="brand" aria-label={`Add one ${label}`} onClick={() => onChange(1)}>
+      <Button size="lg" variant="brandOutline" aria-label={`Add one ${label}`} onClick={() => onChange(1)}>
         +
       </Button>
     </Inline>
