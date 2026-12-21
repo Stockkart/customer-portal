@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { ThemeProvider } from '@inventory-platform/ui-kit';
 import { TableOrderPage } from './TableOrderPage';
 import { GuestApiError } from '../api/cafe-guest.api';
 import type { GuestMenu, GuestOrder } from '../types/guest';
@@ -43,6 +44,12 @@ const menu: GuestMenu = {
         { sellableRef: 'menu:cake', name: 'Cake', price: 90, portions: null, soldOut: true },
       ],
     },
+    {
+      title: 'Snacks',
+      items: [
+        { sellableRef: 'menu:samosa', name: 'Samosa', price: 30, portions: null, soldOut: false },
+      ],
+    },
   ],
 };
 
@@ -66,11 +73,13 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/t/tok1']}>
-        <Routes>
-          <Route path="/t/:qrToken" element={<TableOrderPage />} />
-        </Routes>
-      </MemoryRouter>
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/t/tok1']}>
+          <Routes>
+            <Route path="/t/:qrToken" element={<TableOrderPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
     </QueryClientProvider>,
   );
 }
@@ -91,8 +100,21 @@ describe('TableOrderPage', () => {
   it('shows the menu with portions and sold-out items', async () => {
     renderPage();
     expect(await screen.findByText('Brew Co')).toBeTruthy();
-    expect(screen.getByText('Mocha · Large')).toBeTruthy();
+    expect(screen.getByText('Mocha')).toBeTruthy();
+    expect(screen.getByText('Large ₹180')).toBeTruthy();
+    expect(screen.queryByText('customizable')).toBeNull();
     expect(screen.getByText('Sold out')).toBeTruthy();
+  });
+
+  it('opens the first section and folds the rest until their header is tapped', async () => {
+    renderPage();
+    await screen.findByText('Brew Co');
+    expect(screen.getByText('Latte')).toBeTruthy();
+    expect(screen.queryByText('Samosa')).toBeNull();
+    const header = screen.getByRole('button', { name: /Snacks \(1\)/, expanded: false });
+    fireEvent.click(header);
+    expect(screen.getByText('Samosa')).toBeTruthy();
+    expect(header.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('places the first order with the picked refs, remembers the guest and keeps the session secret', async () => {
@@ -101,6 +123,7 @@ describe('TableOrderPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Mocha · Large' }));
+    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha' } });
     fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
@@ -130,6 +153,7 @@ describe('TableOrderPage', () => {
     renderPage();
     await screen.findByText('Brew Co');
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
     expect(
       (screen.getByRole('button', { name: /Place order/ }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -143,7 +167,8 @@ describe('TableOrderPage', () => {
     expect(await screen.findByText('Total ₹240.00')).toBeTruthy();
     expect(screen.getByText('Pay ₹240.00 for this order')).toBeTruthy();
     expect(screen.queryByText(/Collect/)).toBeNull();
-    expect(screen.getByText('Pay by UPI to brew@upi')).toBeTruthy();
+    expect(screen.getByText('Pay by UPI to')).toBeTruthy();
+    expect(screen.getByText('brew@upi')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'I have paid' }));
     await waitFor(() => expect(api.paidClaim).toHaveBeenCalledWith('secret-1', 'o1'));
   });
@@ -162,6 +187,8 @@ describe('TableOrderPage', () => {
     await screen.findByText('Brew Co');
     const button = screen.getByRole('button', { name: 'Add one Latte' });
     expect(button.className).toMatch(/size-lg/);
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: 'Remove one Latte' }).className).toMatch(/size-lg/);
   });
 
   it('drops the session secret when the cashier has closed the session', async () => {
@@ -172,6 +199,49 @@ describe('TableOrderPage', () => {
       await screen.findByText('Your table session has ended. You can order again.'),
     ).toBeTruthy();
     expect(window.localStorage.getItem('stockkart.cafe.session.tok1')).toBeNull();
+  });
+
+  it('opens a portion chooser for a dish with more than one portion', async () => {
+    api.menu.mockResolvedValue({
+      ...menu,
+      sections: [
+        {
+          title: 'Chaap',
+          items: [
+            {
+              sellableRef: 'menu:chaap',
+              name: 'Malai Chaap',
+              price: null,
+              portions: [
+                { id: 'half', name: 'Half', price: 130 },
+                { id: 'full', name: 'Full', price: 210 },
+              ],
+              soldOut: false,
+            },
+          ],
+        },
+      ],
+    });
+    renderPage();
+    await screen.findByText('Half ₹130 · Full ₹210');
+    expect(screen.getByText('customizable')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Malai Chaap' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add one Malai Chaap · Full' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByLabelText('Malai Chaap quantity').textContent).toBe('1');
+  });
+
+  it('switches between light and dark from the header', async () => {
+    renderPage();
+    await screen.findByText('Brew Co');
+    const before = screen.getByRole('button', { name: /Switch to (light|dark) theme/ });
+    const label = before.getAttribute('aria-label');
+    fireEvent.click(before);
+    expect(
+      screen
+        .getByRole('button', { name: /Switch to (light|dark) theme/ })
+        .getAttribute('aria-label'),
+    ).not.toBe(label);
   });
 
   it('says so when the table is not taking orders', async () => {

@@ -1,4 +1,4 @@
-# StockKart Customer Connect (guest ordering app)
+# StockKart Customer Portal (guest ordering app)
 
 The public, no-login web app for cafe guests: they scan the QR code on a table, see the menu and
 order from their phone. It was split out of `inventory-platform` (the cafe plugin's guest page) so it

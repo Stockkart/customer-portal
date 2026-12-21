@@ -12,3 +12,18 @@ export const STATUS_LABEL: Record<GuestOrderStatus, string> = {
   SENT: 'Sent to kitchen',
   REJECTED: 'Rejected',
 };
+
+/** Menu price as shown on the card: whole rupees without ".00" (display only, the server's number). */
+export function menuPrice(amount: number): string {
+  return Number.isInteger(amount) ? `₹${amount}` : rupees(amount);
+}
+
+/** Order time as the cafe sees it (IST clock), e.g. "7:21 pm"; empty when the server sent none. */
+export function orderTime(iso: string): string {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}

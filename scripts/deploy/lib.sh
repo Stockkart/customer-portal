@@ -77,7 +77,7 @@ poll() {
 
 # Cloudflare's Browser Integrity Check (always on for *.workers.dev) can answer error 1010 to
 # requests with a default library User-Agent, so every request names the pipeline instead.
-DEPLOY_USER_AGENT="stockkart-deploy/1.0 (+https://github.com/Stockkart/customer-connect-web)"
+DEPLOY_USER_AGENT="stockkart-deploy/1.0 (+https://github.com/Stockkart/customer-portal)"
 
 # http_get URL — sets HTTP_STATUS and HTTP_BODY. Call directly, not inside $(...), or the
 # variables are lost to a subshell. Never fails on non-2xx; HTTP_STATUS is 000 when curl cannot
