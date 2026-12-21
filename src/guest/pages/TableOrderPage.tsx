@@ -24,6 +24,7 @@ import {
 import { labelsByRef } from '../lib/menuChoices';
 import type { GuestMenu, GuestMenuItem } from '../types/guest';
 import { MenuItemCard } from '../ui/MenuItemCard';
+import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { OrderCard } from '../ui/OrderCard';
 import { AddButton } from '../ui/AddButton';
 import { CategoryNav } from '../ui/CategoryNav';
@@ -196,9 +197,12 @@ export function TableOrderPage() {
       >
         <Box px={wide ? 'xl' : 'md'} pt="lg" pb="md">
           <Stack gap="xs">
-            <Text as="h1" variant="heading1" style={{ lineHeight: 1.1 }}>
-              {data.shopName}
-            </Text>
+            <Inline justify="between" align="start" gap="sm">
+              <Text as="h1" variant="heading1" style={{ lineHeight: 1.1 }}>
+                {data.shopName}
+              </Text>
+              <ThemeSwitch />
+            </Inline>
             <Inline gap="sm" flexWrap>
               <Box
                 px="sm"

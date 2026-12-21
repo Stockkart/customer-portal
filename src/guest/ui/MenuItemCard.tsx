@@ -1,4 +1,4 @@
-import { Badge, Box, Inline, Stack, Text } from '@inventory-platform/ui-kit';
+import { Badge, Inline, Stack, Text } from '@inventory-platform/ui-kit';
 import { choicesOf } from '../lib/menuChoices';
 import { menuPrice } from '../lib/guestView';
 import type { GuestMenuItem } from '../types/guest';
@@ -12,50 +12,17 @@ interface MenuItemCardProps {
   onCustomize: (item: GuestMenuItem) => void;
 }
 
-/** A steady colour per dish name, so the list is not a wall of grey without photos. */
-function hueOf(name: string): number {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return h;
-}
-
-function DishTile({ name }: { name: string }) {
-  const hue = hueOf(name);
-  return (
-    <Box
-      display="flex"
-      align="center"
-      justify="center"
-      flexShrink={0}
-      aria-hidden="true"
-      style={{
-        width: 72,
-        height: 72,
-        borderRadius: 'var(--sk-radius-lg)',
-        background: `linear-gradient(135deg, hsl(${hue} 75% 60%), hsl(${
-          (hue + 40) % 360
-        } 70% 40%))`,
-        boxShadow: 'var(--sk-shadow-sm)',
-      }}
-    >
-      <Text weight="bold" style={{ color: '#fff', fontSize: '1.6rem' }}>
-        {name.trim().charAt(0).toUpperCase()}
-      </Text>
-    </Box>
-  );
-}
-
-/** One dish row: tile, name and prices, ADD on the right. Portions are picked in a sheet. */
+/** One dish row: name and prices, ADD on the right. Portions are picked in a sheet. */
 export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCardProps) {
   const choices = choicesOf(item);
-  const customizable = choices.length > 1 || choices[0].portion !== null;
+  // Only a real choice (Half / Full) needs the sheet; a single portion adds straight away.
+  const customizable = choices.length > 1;
   const quantity = choices.reduce((sum, c) => sum + (cart[c.ref] ?? 0), 0);
-  const priceLine = customizable
+  const priceLine = choices[0].portion
     ? choices.map((c) => `${c.portion} ${menuPrice(c.price)}`).join(' · ')
     : menuPrice(choices[0].price);
   return (
     <Inline align="center" gap="md" py="md" style={item.soldOut ? { opacity: 0.5 } : undefined}>
-      <DishTile name={item.name} />
       <Stack gap="xs" flex="1" style={{ minWidth: 0 }}>
         <Text weight="semibold" style={{ fontSize: '1.05rem' }}>
           {item.name}

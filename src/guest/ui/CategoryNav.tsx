@@ -18,6 +18,8 @@ export function CategoryNav({ sections, active, onPick, wide }: CategoryNavProps
         gap="none"
         borderRight
         position="sticky"
+        bg="canvas"
+        zIndex="sticky"
         style={{ top: 16, alignSelf: 'start', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' }}
       >
         {sections.map((section, index) => {
@@ -35,6 +37,7 @@ export function CategoryNav({ sections, active, onPick, wide }: CategoryNavProps
                 padding: '12px 16px',
                 minHeight: 44,
                 whiteSpace: 'normal',
+                lineHeight: 1.35,
                 background: on
                   ? 'linear-gradient(90deg, transparent, var(--sk-color-accent-soft))'
                   : 'transparent',
