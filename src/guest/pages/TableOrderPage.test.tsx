@@ -91,7 +91,8 @@ describe('TableOrderPage', () => {
   it('shows the menu with portions and sold-out items', async () => {
     renderPage();
     expect(await screen.findByText('Brew Co')).toBeTruthy();
-    expect(screen.getByText('Mocha · Large')).toBeTruthy();
+    expect(screen.getByText('Mocha')).toBeTruthy();
+    expect(screen.getByText('Large')).toBeTruthy();
     expect(screen.getByText('Sold out')).toBeTruthy();
   });
 
@@ -101,6 +102,7 @@ describe('TableOrderPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Mocha · Large' }));
+    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha' } });
     fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
@@ -130,6 +132,7 @@ describe('TableOrderPage', () => {
     renderPage();
     await screen.findByText('Brew Co');
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
     expect(
       (screen.getByRole('button', { name: /Place order/ }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -162,6 +165,8 @@ describe('TableOrderPage', () => {
     await screen.findByText('Brew Co');
     const button = screen.getByRole('button', { name: 'Add one Latte' });
     expect(button.className).toMatch(/size-lg/);
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { name: 'Remove one Latte' }).className).toMatch(/size-lg/);
   });
 
   it('drops the session secret when the cashier has closed the session', async () => {
