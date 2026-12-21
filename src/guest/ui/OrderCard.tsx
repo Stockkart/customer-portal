@@ -39,9 +39,35 @@ export function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderC
       padding="md"
     >
       <Stack gap="xs">
-        <Inline gap="sm" justify="between">
-          <Text weight="semibold">Order #{order.orderNo}</Text>
-          <Badge variant={statusVariant(order.status)}>{STATUS_LABEL[order.status]}</Badge>
+        <Inline gap="sm" justify="between" align="start">
+          <Text weight="semibold" style={{ whiteSpace: 'nowrap' }}>
+            Order #{order.orderNo}
+          </Text>
+          <Stack gap="xs" align="end">
+            <Badge variant={statusVariant(order.status)}>{STATUS_LABEL[order.status]}</Badge>
+            {showUpi && menu.upiId ? (
+              <Box
+                px="sm"
+                py="xs"
+                style={{
+                  borderRadius: 'var(--sk-radius-md)',
+                  border: '1px solid var(--sk-color-accent)',
+                  background: 'var(--sk-color-accent-soft)',
+                }}
+              >
+                <Text variant="micro" color="muted" align="right">
+                  Pay by UPI to
+                </Text>
+                <Text
+                  weight="bold"
+                  align="right"
+                  style={{ color: 'var(--sk-color-accent-text)', wordBreak: 'break-all' }}
+                >
+                  {menu.upiId}
+                </Text>
+              </Box>
+            ) : null}
+          </Stack>
         </Inline>
         {order.lines.map((line, index) => (
           <Text key={index} variant="caption">
@@ -71,7 +97,6 @@ export function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderC
         ) : null}
         {showUpi ? (
           <Stack gap="xs">
-            {menu.upiId ? <Text>Pay by UPI to {menu.upiId}</Text> : null}
             {menu.upiQrImageUrl ? (
               <img
                 src={menu.upiQrImageUrl}

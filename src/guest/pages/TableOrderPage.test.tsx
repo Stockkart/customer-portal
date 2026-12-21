@@ -167,7 +167,8 @@ describe('TableOrderPage', () => {
     expect(await screen.findByText('Total ₹240.00')).toBeTruthy();
     expect(screen.getByText('Pay ₹240.00 for this order')).toBeTruthy();
     expect(screen.queryByText(/Collect/)).toBeNull();
-    expect(screen.getByText('Pay by UPI to brew@upi')).toBeTruthy();
+    expect(screen.getByText('Pay by UPI to')).toBeTruthy();
+    expect(screen.getByText('brew@upi')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'I have paid' }));
     await waitFor(() => expect(api.paidClaim).toHaveBeenCalledWith('secret-1', 'o1'));
   });
