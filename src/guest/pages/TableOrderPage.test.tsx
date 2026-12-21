@@ -43,6 +43,12 @@ const menu: GuestMenu = {
         { sellableRef: 'menu:cake', name: 'Cake', price: 90, portions: null, soldOut: true },
       ],
     },
+    {
+      title: 'Snacks',
+      items: [
+        { sellableRef: 'menu:samosa', name: 'Samosa', price: 30, portions: null, soldOut: false },
+      ],
+    },
   ],
 };
 
@@ -93,7 +99,19 @@ describe('TableOrderPage', () => {
     expect(await screen.findByText('Brew Co')).toBeTruthy();
     expect(screen.getByText('Mocha')).toBeTruthy();
     expect(screen.getByText('Large')).toBeTruthy();
+    expect(screen.getByText('₹180')).toBeTruthy();
     expect(screen.getByText('Sold out')).toBeTruthy();
+  });
+
+  it('opens the first section and folds the rest until their header is tapped', async () => {
+    renderPage();
+    await screen.findByText('Brew Co');
+    expect(screen.getByText('Latte')).toBeTruthy();
+    expect(screen.queryByText('Samosa')).toBeNull();
+    const header = screen.getByRole('button', { name: /Snacks \(1\)/, expanded: false });
+    fireEvent.click(header);
+    expect(screen.getByText('Samosa')).toBeTruthy();
+    expect(header.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('places the first order with the picked refs, remembers the guest and keeps the session secret', async () => {

@@ -12,3 +12,8 @@ export const STATUS_LABEL: Record<GuestOrderStatus, string> = {
   SENT: 'Sent to kitchen',
   REJECTED: 'Rejected',
 };
+
+/** Menu price as shown on the card: whole rupees without ".00" (display only, the server's number). */
+export function menuPrice(amount: number): string {
+  return Number.isInteger(amount) ? `₹${amount}` : rupees(amount);
+}
