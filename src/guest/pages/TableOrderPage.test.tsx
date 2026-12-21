@@ -98,8 +98,8 @@ describe('TableOrderPage', () => {
     renderPage();
     expect(await screen.findByText('Brew Co')).toBeTruthy();
     expect(screen.getByText('Mocha')).toBeTruthy();
-    expect(screen.getByText('Large')).toBeTruthy();
-    expect(screen.getByText('₹180')).toBeTruthy();
+    expect(screen.getByText('Large ₹180')).toBeTruthy();
+    expect(screen.getByText('customizable')).toBeTruthy();
     expect(screen.getByText('Sold out')).toBeTruthy();
   });
 
@@ -119,7 +119,9 @@ describe('TableOrderPage', () => {
     await screen.findByText('Brew Co');
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Mocha' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Mocha · Large' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha' } });
     fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '9876543210' } });

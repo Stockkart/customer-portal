@@ -22,10 +22,13 @@ import {
   saveSessionSecret,
 } from '../lib/guestStorage';
 import { labelsByRef } from '../lib/menuChoices';
-import type { GuestMenu } from '../types/guest';
+import type { GuestMenu, GuestMenuItem } from '../types/guest';
 import { MenuItemCard } from '../ui/MenuItemCard';
 import { OrderCard } from '../ui/OrderCard';
-import { Stepper } from '../ui/Stepper';
+import { AddButton } from '../ui/AddButton';
+import { CategoryNav } from '../ui/CategoryNav';
+import { PortionSheet } from '../ui/PortionSheet';
+import { useWideScreen } from '../lib/useWideScreen';
 
 export function meta() {
   return [{ title: 'Order from your table' }, { name: 'robots', content: 'noindex' }];
@@ -47,6 +50,8 @@ export function TableOrderPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [activeSection, setActiveSection] = useState(0);
+  const [customizing, setCustomizing] = useState<GuestMenuItem | null>(null);
+  const wide = useWideScreen();
   // Sections fold like a food-app menu: the first starts open, a tap on a header or chip opens one.
   const [openSections, setOpenSections] = useState<ReadonlySet<number>>(() => new Set([0]));
   // Scroll after the section has opened, so the page does not jump to a stale position.
@@ -178,23 +183,20 @@ export function TableOrderPage() {
   };
   const itemsWord = picked === 1 ? 'item' : 'items';
 
+  const sectionOpen = (index: number) => wide || openSections.has(index);
+
   return (
     <Box bg="canvas" style={{ minHeight: '100vh' }}>
-      <Box style={{ maxWidth: 520, margin: '0 auto', paddingBottom: picked > 0 ? 112 : 32 }}>
-        <Box
-          px="lg"
-          pt="xl"
-          pb="lg"
-          style={{
-            background: 'var(--sk-gradient-brand)',
-            borderRadius: '0 0 var(--sk-radius-xl) var(--sk-radius-xl)',
-          }}
-        >
-          <Stack gap="sm">
-            <Text variant="overline" style={{ color: 'rgba(255,255,255,0.8)' }}>
-              Welcome to
-            </Text>
-            <Text as="h1" variant="heading2" style={{ color: '#fff', lineHeight: 1.15 }}>
+      <Box
+        style={{
+          maxWidth: wide ? 1100 : 560,
+          margin: '0 auto',
+          paddingBottom: picked > 0 ? 112 : 32,
+        }}
+      >
+        <Box px={wide ? 'xl' : 'md'} pt="lg" pb="md">
+          <Stack gap="xs">
+            <Text as="h1" variant="heading1" style={{ lineHeight: 1.1 }}>
               {data.shopName}
             </Text>
             <Inline gap="sm" flexWrap>
@@ -202,141 +204,137 @@ export function TableOrderPage() {
                 px="sm"
                 py="xs"
                 style={{
-                  background: 'rgba(255,255,255,0.2)',
+                  background: 'var(--sk-color-accent-soft)',
                   borderRadius: 'var(--sk-radius-full)',
                 }}
               >
-                <Text variant="caption" weight="semibold" style={{ color: '#fff' }}>
-                  {data.tableName}
+                <Text
+                  variant="caption"
+                  weight="semibold"
+                  style={{ color: 'var(--sk-color-accent-text)' }}
+                >
+                  {`Ordering at ${data.tableName}`}
                 </Text>
               </Box>
-              <Text variant="caption" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              <Text variant="caption" color="secondary">
                 {data.pricesIncludeGst ? 'Prices include GST' : 'GST is added to these prices'}
               </Text>
             </Inline>
           </Stack>
         </Box>
+        <Box
+          style={{
+            height: 3,
+            background: 'var(--sk-gradient-brand-horizontal)',
+            opacity: 0.8,
+            margin: wide ? '0 32px' : '0 16px',
+            borderRadius: 2,
+          }}
+        />
 
         <Box
-          position="sticky"
-          zIndex="sticky"
-          py="sm"
-          overflowX="auto"
-          style={{
-            top: 0,
-            whiteSpace: 'nowrap',
-            background: 'color-mix(in srgb, var(--sk-color-bg-canvas) 88%, transparent)',
-            backdropFilter: 'blur(10px)',
-            scrollbarWidth: 'none',
-          }}
+          style={
+            wide
+              ? {
+                  display: 'grid',
+                  gridTemplateColumns: '260px 1fr',
+                  gap: 32,
+                  padding: '16px 32px 0',
+                }
+              : undefined
+          }
         >
-          <Inline gap="sm" px="md">
-            {data.sections.map((section, index) => {
-              const active = index === activeSection;
-              return (
-                <Button
-                  key={section.title}
-                  size="sm"
-                  variant="ghost"
-                  aria-pressed={active}
-                  data-chip-index={index}
-                  onClick={() => jumpTo(index)}
-                  style={{
-                    flexShrink: 0,
-                    borderRadius: 'var(--sk-radius-full)',
-                    border: '1px solid var(--sk-color-border-default)',
-                    background: active ? 'var(--sk-color-accent)' : 'var(--sk-color-bg-surface)',
-                    color: active ? 'var(--sk-color-on-accent)' : 'var(--sk-color-text-primary)',
-                    fontWeight: 600,
-                  }}
-                >
-                  {`${section.title} (${section.items.length})`}
-                </Button>
-              );
-            })}
-          </Inline>
-        </Box>
+          <CategoryNav
+            sections={data.sections}
+            active={activeSection}
+            onPick={jumpTo}
+            wide={wide}
+          />
 
-        <Stack gap="lg" px="md" pt="sm">
-          {notice ? <Alert variant="success">{notice}</Alert> : null}
+          <Stack gap="lg" px={wide ? 'none' : 'md'} pt="sm" style={{ minWidth: 0 }}>
+            {notice ? <Alert variant="success">{notice}</Alert> : null}
 
-          {(orders.data ?? []).length ? (
-            <Stack gap="sm" as="section" aria-label="Your orders">
-              <Text as="h2" variant="title">
-                Your orders
-              </Text>
-              {(orders.data ?? []).map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  menu={data}
-                  claiming={claim.isPending}
-                  claimFailed={claim.isError && claim.variables === order.id}
-                  onPaid={() => claim.mutate(order.id)}
-                />
-              ))}
-            </Stack>
-          ) : null}
+            {(orders.data ?? []).length ? (
+              <Stack gap="sm" as="section" aria-label="Your orders">
+                <Text as="h2" variant="title">
+                  Your orders
+                </Text>
+                {(orders.data ?? []).map((order) => (
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    menu={data}
+                    claiming={claim.isPending}
+                    claimFailed={claim.isError && claim.variables === order.id}
+                    onPaid={() => claim.mutate(order.id)}
+                  />
+                ))}
+              </Stack>
+            ) : null}
 
-          <Stack gap="sm" as="section" aria-label="Menu">
-            {data.sections.map((section, index) => (
-              <Stack
-                key={section.title}
-                gap="sm"
-                id={`menu-section-${index}`}
-                data-section-index={index}
-                style={{ scrollMarginTop: 64 }}
-              >
+            <Stack gap={wide ? 'xl' : 'sm'} as="section" aria-label="Menu">
+              {data.sections.map((section, index) => (
                 <Box
-                  bg="surface"
-                  rounded="lg"
-                  border
-                  overflow="hidden"
-                  style={{ boxShadow: 'var(--sk-shadow-sm)' }}
+                  key={section.title}
+                  id={`menu-section-${index}`}
+                  data-section-index={index}
+                  style={{ scrollMarginTop: wide ? 16 : 64 }}
                 >
-                  <Button
-                    fullWidth
-                    size="lg"
-                    variant="ghost"
-                    aria-expanded={openSections.has(index)}
-                    aria-controls={`menu-items-${index}`}
-                    onClick={() => toggleSection(index)}
-                    style={{ borderRadius: 0, padding: '14px 16px' }}
-                  >
-                    <Box display="flex" justify="between" align="center" width="full" gap="sm">
-                      <Text as="h2" variant="title" style={{ textAlign: 'left' }}>
-                        {`${section.title} (${section.items.length})`}
-                      </Text>
-                      <Text
-                        aria-hidden="true"
-                        weight="bold"
-                        style={{
-                          transition: 'transform 150ms',
-                          transform: openSections.has(index) ? 'rotate(180deg)' : 'none',
-                        }}
-                      >
-                        ⌄
-                      </Text>
-                    </Box>
-                  </Button>
-                  {openSections.has(index) ? (
-                    <Box id={`menu-items-${index}`} px="md" borderTop>
+                  {wide ? (
+                    <Text as="h2" variant="heading3" style={{ marginBottom: 4 }}>
+                      {section.title}
+                    </Text>
+                  ) : (
+                    <Button
+                      fullWidth
+                      variant="ghost"
+                      aria-expanded={openSections.has(index)}
+                      aria-controls={`menu-items-${index}`}
+                      onClick={() => toggleSection(index)}
+                      style={{ borderRadius: 0, padding: '14px 4px', minHeight: 52 }}
+                    >
+                      <Box display="flex" justify="between" align="center" width="full" gap="sm">
+                        <Text as="h2" variant="title" style={{ textAlign: 'left' }}>
+                          {`${section.title} (${section.items.length})`}
+                        </Text>
+                        <Text
+                          aria-hidden="true"
+                          weight="bold"
+                          color="secondary"
+                          style={{
+                            transition: 'transform 150ms',
+                            transform: openSections.has(index) ? 'rotate(180deg)' : 'none',
+                          }}
+                        >
+                          ⌄
+                        </Text>
+                      </Box>
+                    </Button>
+                  )}
+                  {sectionOpen(index) ? (
+                    <Box id={`menu-items-${index}`}>
                       {section.items.map((item, i) => (
                         <Box key={item.sellableRef} borderTop={i > 0}>
-                          <MenuItemCard item={item} cart={cart} onChange={setQuantity} />
+                          <MenuItemCard
+                            item={item}
+                            cart={cart}
+                            onChange={setQuantity}
+                            onCustomize={setCustomizing}
+                          />
                         </Box>
                       ))}
                     </Box>
                   ) : null}
+                  {wide ? null : <Box borderBottom />}
                 </Box>
-              </Stack>
-            ))}
-          </Stack>
+              ))}
+            </Stack>
 
-          <Text variant="caption" color="muted" align="center">
-            Ordering by stockkart.co.in
-          </Text>
-        </Stack>
+            <Text variant="caption" color="muted" align="center">
+              Ordering by stockkart.co.in
+            </Text>
+          </Stack>
+        </Box>
       </Box>
 
       {picked > 0 ? (
@@ -351,7 +349,7 @@ export function TableOrderPage() {
             paddingBottom: 'max(14px, env(safe-area-inset-bottom))',
           }}
         >
-          <Box style={{ maxWidth: 520, margin: '0 auto' }}>
+          <Box style={{ maxWidth: 560, margin: '0 auto' }}>
             <Button
               fullWidth
               size="lg"
@@ -361,7 +359,7 @@ export function TableOrderPage() {
               style={{
                 background: 'var(--sk-gradient-brand-horizontal)',
                 boxShadow: 'var(--sk-shadow-lg)',
-                borderRadius: 'var(--sk-radius-xl)',
+                borderRadius: 'var(--sk-radius-lg)',
               }}
             >
               <Box display="flex" justify="between" align="center" width="full">
@@ -377,6 +375,13 @@ export function TableOrderPage() {
         </Box>
       ) : null}
 
+      <PortionSheet
+        item={customizing}
+        cart={cart}
+        onChange={setQuantity}
+        onClose={() => setCustomizing(null)}
+      />
+
       <Modal open={reviewing} onClose={() => setReviewing(false)} size="full">
         <Modal.Header title="Your order" />
         <Modal.Body>
@@ -386,10 +391,11 @@ export function TableOrderPage() {
                 <Text weight="semibold" style={{ flex: 1 }}>
                   {labels[ref] ?? ref}
                 </Text>
-                <Stepper
+                <AddButton
                   label={labels[ref] ?? ref}
                   quantity={quantity}
-                  onChange={(d) => setQuantity(ref, d)}
+                  onAdd={() => setQuantity(ref, 1)}
+                  onRemove={() => setQuantity(ref, -1)}
                 />
               </Inline>
             ))}
