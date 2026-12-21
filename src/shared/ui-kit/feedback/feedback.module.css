@@ -1,0 +1,329 @@
+.spinner {
+  display: inline-block;
+  border-radius: 50%;
+  border: 2px solid var(--sk-color-border-default);
+  border-top-color: var(--sk-color-accent);
+  animation: spin 0.7s linear infinite;
+}
+
+.sm {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.md {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.lg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.centeredLoader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sk-space-md);
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--sk-color-text-muted);
+  text-align: center;
+}
+
+.centeredLoaderFill {
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: 100%;
+  min-height: calc(100dvh - var(--header-height) - var(--sk-space-xl));
+}
+
+.centeredLoaderLabel {
+  font-size: 0.925rem;
+  line-height: 1.4;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--sk-radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.neutral {
+  background: var(--sk-color-bg-muted);
+  color: var(--sk-color-text-secondary);
+}
+
+.success {
+  background: var(--sk-color-success-soft);
+  color: var(--sk-color-success-text);
+}
+
+.warning {
+  background: var(--sk-color-warning-soft);
+  color: var(--sk-color-warning-text);
+}
+
+.danger {
+  background: var(--sk-color-danger-soft);
+  color: var(--sk-color-danger-text);
+}
+
+.info {
+  background: var(--sk-color-info-soft);
+  color: var(--sk-color-info-text);
+}
+
+.tag {
+  composes: badge;
+  gap: var(--sk-space-xs);
+}
+
+.tagButton {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--sk-radius-full);
+  background: var(--sk-color-accent);
+  color: var(--sk-color-on-accent);
+  font-weight: 600;
+}
+
+.avatar-sm {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.75rem;
+}
+
+.avatar-md {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 0.875rem;
+}
+
+.avatar-lg {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1rem;
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--sk-color-bg-muted) 25%,
+    var(--sk-color-hover) 50%,
+    var(--sk-color-bg-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+  border-radius: var(--sk-radius-md);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  border-radius: var(--sk-radius-md);
+  border: 1px solid transparent;
+  font-size: 0.925rem;
+}
+
+.alertInfo {
+  background: var(--sk-color-info-soft);
+  border-color: color-mix(in srgb, var(--sk-color-highlight-alt) 25%, transparent);
+  color: var(--sk-color-info-text);
+}
+
+.alertSuccess {
+  background: var(--sk-color-success-soft);
+  border-color: color-mix(in srgb, var(--sk-color-success) 25%, transparent);
+  color: var(--sk-color-success-text);
+}
+
+.alertWarning {
+  background: var(--sk-color-warning-soft);
+  border-color: color-mix(in srgb, var(--sk-color-warning) 25%, transparent);
+  color: var(--sk-color-warning-text);
+}
+
+.alertDanger {
+  background: var(--sk-color-danger-soft);
+  border-color: color-mix(in srgb, var(--sk-color-danger) 25%, transparent);
+  color: var(--sk-color-danger-text);
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: min(100vw - 2rem, 26rem);
+  padding: 0.875rem 0.875rem 0.875rem 0.75rem;
+  border-radius: var(--sk-radius-xl);
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent),
+    0 12px 28px color-mix(in srgb, var(--sk-color-shadow) 12%, transparent);
+  color: var(--sk-color-text-primary);
+  animation: skToastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes skToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toastIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-info-soft);
+  color: var(--sk-color-info-text);
+}
+
+.toastBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 0.2rem;
+}
+
+.toastMessage {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--sk-color-text-primary);
+}
+
+.toastClose {
+  flex-shrink: 0;
+  margin-top: -0.1rem;
+  color: var(--sk-color-text-muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+.toastClose:hover {
+  color: var(--sk-color-text-primary);
+  background: var(--sk-color-hover);
+}
+
+.toastDefault {
+  border-color: color-mix(in srgb, var(--sk-color-brand) 18%, var(--sk-color-border-default));
+}
+
+.toastDefault .toastIcon {
+  background: var(--sk-color-brand-soft);
+  color: var(--sk-color-accent-text);
+}
+
+.toastSuccess {
+  border-color: color-mix(in srgb, var(--sk-color-success) 28%, var(--sk-color-border-default));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sk-color-success-soft) 55%, var(--sk-color-bg-elevated)) 0%,
+    var(--sk-color-bg-elevated) 100%
+  );
+}
+
+.toastSuccess .toastIcon {
+  background: var(--sk-color-success-soft);
+  color: var(--sk-color-success-text);
+}
+
+.toastError {
+  border-color: color-mix(in srgb, var(--sk-color-danger) 32%, var(--sk-color-border-default));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sk-color-danger-soft) 65%, var(--sk-color-bg-elevated)) 0%,
+    var(--sk-color-bg-elevated) 100%
+  );
+}
+
+.toastError .toastIcon {
+  background: var(--sk-color-danger-soft);
+  color: var(--sk-color-danger-text);
+}
+
+.toastWarning {
+  border-color: color-mix(in srgb, var(--sk-color-warning) 32%, var(--sk-color-border-default));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sk-color-warning-soft) 60%, var(--sk-color-bg-elevated)) 0%,
+    var(--sk-color-bg-elevated) 100%
+  );
+}
+
+.toastWarning .toastIcon {
+  background: var(--sk-color-warning-soft);
+  color: var(--sk-color-warning-text);
+}
+
+.progress {
+  width: 100%;
+  height: 0.5rem;
+  appearance: none;
+  border: none;
+  border-radius: var(--sk-radius-full);
+  overflow: hidden;
+  background: var(--sk-color-bg-muted);
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--sk-color-bg-muted);
+}
+
+.progress::-webkit-progress-value {
+  background: var(--sk-color-accent);
+}
+
+.progress::-moz-progress-bar {
+  background: var(--sk-color-accent);
+}
+
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .toastSuccess,
+[data-theme] .toastError,
+[data-theme] .toastWarning {
+  background: var(--sk-color-bg-elevated);
+}

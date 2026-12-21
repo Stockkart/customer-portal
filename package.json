@@ -1,0 +1,52 @@
+{
+  "name": "stockkart-customer-connect",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.8.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "preview": "vite preview",
+    "typegen": "react-router typegen",
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@react-router/node": "7.9.6",
+    "@tanstack/react-query": "5.101.2",
+    "axios": "1.13.2",
+    "isbot": "5.1.32",
+    "lucide-react": "0.554.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-router": "7.9.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "@react-router/dev": "7.9.6",
+    "@testing-library/dom": "10.4.0",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/react": "16.3.0",
+    "@types/node": "20.19.9",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "eslint": "9.39.1",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "5.0.0",
+    "globals": "15.15.0",
+    "jsdom": "22.1.0",
+    "prettier": "2.8.8",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.48.0",
+    "vite": "7.2.4",
+    "vitest": "4.0.14",
+    "wrangler": "4.170.0"
+  }
+}

@@ -1,0 +1,500 @@
+.withHeaderOffset {
+  padding-top: 73px;
+}
+
+.header {
+  top: 0;
+  left: 0;
+  right: 0;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.logo {
+  height: 44px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+[data-theme='dark'] .logo {
+  filter: brightness(0) invert(1);
+}
+
+.logoSm {
+  height: 32px;
+  width: auto;
+  max-width: 140px;
+  object-fit: contain;
+}
+
+[data-theme='dark'] .logoSm {
+  filter: brightness(0) invert(1);
+}
+
+.stepMuted {
+  opacity: 0.55;
+}
+
+/* ── Onboarding layout ── */
+.onboardingLayout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--sk-color-bg-canvas);
+}
+
+.onboardingSidebar {
+  width: 292px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  padding: 1.5rem 1.15rem 1.15rem;
+  border-right: 1px solid var(--sk-color-border-default);
+  background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--sk-color-highlight) 8%, transparent) 0%,
+      transparent 11rem
+    ),
+    var(--sk-color-bg-elevated);
+}
+
+.onboardingSidebarCompact {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.1rem 1rem;
+  border-bottom: 1px solid var(--sk-color-border-default);
+  background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--sk-color-highlight) 8%, transparent) 0%,
+      transparent 8rem
+    ),
+    var(--sk-color-bg-elevated);
+}
+
+.onboardingProfile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0 0.25rem;
+  text-align: center;
+}
+
+.onboardingUserName {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--sk-color-text-primary);
+}
+
+.onboardingSidebarTitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sk-color-text-secondary);
+}
+
+.onboardingProgressMeta {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  color: var(--sk-color-text-muted);
+}
+
+.onboardingProgressTrack {
+  width: 100%;
+  height: 4px;
+  margin-top: 0.65rem;
+  border-radius: 999px;
+  background: var(--sk-color-bg-muted);
+  overflow: hidden;
+}
+
+.onboardingProgressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sk-color-highlight), var(--sk-color-highlight-alt));
+  transition: width 0.28s ease;
+}
+
+.onboardingStepList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.onboardingStep {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 10px;
+  color: var(--sk-color-text-secondary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.onboardingStepActive {
+  background: color-mix(in srgb, var(--sk-color-highlight) 10%, transparent);
+  color: var(--sk-color-text-primary);
+  font-weight: 650;
+}
+
+.onboardingStepDone {
+  color: var(--sk-color-text-primary);
+}
+
+.onboardingStepIndex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--sk-color-bg-muted);
+  color: inherit;
+}
+
+.onboardingStepActive .onboardingStepIndex {
+  background: var(--sk-color-highlight);
+  color: var(--sk-color-on-accent);
+}
+
+.onboardingStepDone .onboardingStepIndex {
+  background: color-mix(in srgb, var(--sk-color-success) 18%, transparent);
+  color: var(--sk-color-success-text);
+}
+
+.onboardingStepLabel {
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.onboardingSidebarFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--sk-color-border-default);
+  margin-top: auto;
+}
+
+.onboardingMain {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.75rem 2.5rem;
+  background: radial-gradient(
+      ellipse 70% 45% at 50% 0%,
+      color-mix(in srgb, var(--sk-color-highlight) 10%, transparent),
+      transparent 70%
+    ),
+    var(--sk-color-bg-canvas);
+}
+
+.onboardingMainInner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
+  width: 100%;
+  max-width: 30rem;
+}
+
+.onboardingBack {
+  align-self: flex-start;
+  margin-left: -0.35rem;
+  color: var(--sk-color-text-secondary) !important;
+  font-weight: 550 !important;
+}
+
+.onboardingBack:hover {
+  color: var(--sk-color-text-primary) !important;
+}
+
+.onboardingPanel {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--sk-color-border-default);
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 3%, transparent),
+    0 22px 48px color-mix(in srgb, var(--sk-color-shadow) 7%, transparent);
+}
+
+.onboardingPanelBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 2rem 1.75rem 1.65rem;
+}
+
+.onboardingPanelHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  text-align: left;
+}
+
+.onboardingPanelTitle {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: var(--sk-color-text-primary);
+}
+
+.onboardingPanelSubtitle {
+  margin: 0;
+  max-width: 26rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--sk-color-text-secondary);
+}
+
+.onboardingForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  width: 100%;
+}
+
+.onboardingContinue {
+  margin-top: 0.35rem;
+  min-height: 2.75rem;
+  font-weight: 650 !important;
+}
+
+.onboardingShopTypeBtn {
+  justify-content: flex-start;
+  border-radius: 10px !important;
+  padding: 0.85rem 1rem !important;
+  border-color: var(--sk-color-border-default) !important;
+  background: var(--sk-color-bg-elevated) !important;
+  color: var(--sk-color-text-primary) !important;
+  font-weight: 550 !important;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.onboardingShopTypeBtnActive {
+  border-color: color-mix(in srgb, var(--sk-color-highlight) 55%, transparent) !important;
+  background: color-mix(
+    in srgb,
+    var(--sk-color-highlight) 7%,
+    var(--sk-color-bg-elevated)
+  ) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sk-color-highlight) 12%, transparent);
+  color: var(--sk-color-link) !important;
+  font-weight: 650 !important;
+}
+
+/* Auth pages */
+.authMain {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(
+      ellipse 90% 55% at 50% -15%,
+      color-mix(in srgb, var(--sk-color-highlight) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 45% at 100% 100%,
+      color-mix(in srgb, var(--sk-color-highlight-alt) 9%, transparent),
+      transparent 65%
+    ),
+    var(--sk-color-bg-canvas);
+}
+
+.authShell {
+  width: 100%;
+  max-width: 26rem;
+}
+
+.authCard {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: 16px;
+  background: var(--sk-color-bg-elevated);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--sk-color-shadow) 4%, transparent),
+    0 18px 40px color-mix(in srgb, var(--sk-color-shadow) 8%, transparent);
+}
+
+.authCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  padding: 1.85rem 1.6rem 1.55rem;
+}
+
+.authHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+}
+
+.authEyebrow {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sk-color-link);
+}
+
+.authTitle {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: var(--sk-color-text-primary);
+}
+
+.authSubtitle {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--sk-color-text-secondary);
+}
+
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  width: 100%;
+}
+
+.authMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.authMetaLink {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sk-color-link);
+  text-decoration: none;
+}
+
+.authMetaLink:hover {
+  color: var(--sk-color-link);
+  text-decoration: underline;
+}
+
+.authCheckbox {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--sk-color-text-secondary);
+}
+
+.authCheckbox input {
+  flex: none;
+}
+
+.authConsent {
+  align-items: flex-start;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.authConsent input {
+  margin-top: 0.15rem;
+}
+
+.authConsent a {
+  font-weight: 600;
+}
+
+.authSubmit {
+  margin-top: 0.15rem;
+}
+
+.authFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  padding-top: 0.15rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--sk-color-text-secondary);
+  text-align: center;
+}
+
+.authFooter a {
+  font-weight: 650;
+  color: var(--sk-color-link);
+  text-decoration: none;
+}
+
+.authFooter a:hover {
+  color: var(--sk-color-link);
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .onboardingLayout {
+    flex-direction: column;
+  }
+
+  .onboardingStepList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+    max-height: 11rem;
+  }
+
+  .onboardingPanelBody {
+    padding: 1.5rem 1.2rem 1.3rem;
+  }
+
+  .onboardingPanelTitle {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .authCardBody {
+    padding: 1.45rem 1.15rem 1.25rem;
+  }
+
+  .authTitle {
+    font-size: 1.4rem;
+  }
+}
+
+/* Flat in every mode: one colour per surface instead of a light-to-dark fade. */
+[data-theme] .onboardingSidebar,
+[data-theme] .onboardingSidebarCompact {
+  background: var(--sk-color-bg-elevated);
+}
+
+[data-theme] .onboardingMain,
+[data-theme] .authMain {
+  background: var(--sk-color-bg-canvas);
+}

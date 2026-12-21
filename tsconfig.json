@@ -1,0 +1,41 @@
+{
+  "include": [
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    ".react-router/types/**/*",
+    "aliases.ts",
+    "vite.config.ts",
+    "vitest.setup.ts",
+    "react-router.config.ts"
+  ],
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"],
+    "rootDirs": [".", "./.react-router/types"],
+    "strict": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "forceConsistentCasingInFileNames": true,
+    "verbatimModuleSyntax": false,
+    "paths": {
+      "@inventory-platform/ui-kit/theme/tokens.css": ["./src/shared/ui-kit/theme/tokens.css"],
+      "@inventory-platform/ui-kit": ["./src/shared/ui-kit/index.ts"],
+      "@inventory-platform/contracts": ["./src/shared/contracts/index.ts"],
+      "@inventory-platform/query": ["./src/shared/query/index.ts"],
+      "@inventory-platform/shell": ["./src/shared/shell/index.ts"]
+    }
+  }
+}

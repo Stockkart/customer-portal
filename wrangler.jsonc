@@ -1,0 +1,19 @@
+// Cloudflare Workers config for the guest ordering app.
+//
+// The app is a static single-page app (react-router.config.ts: ssr false), so this is an
+// "assets only" Worker: no server code, Cloudflare serves build/client directly and answers
+// every other path with index.html, where the client router takes over. Static asset requests
+// are free and need no paid plan. Response headers live in public/_headers.
+//
+// One Worker, one environment: every merge to main deploys it (.github/workflows/release.yml).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stockkart-order",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./build/client",
+    "not_found_handling": "single-page-application",
+    "html_handling": "auto-trailing-slash"
+  }
+}

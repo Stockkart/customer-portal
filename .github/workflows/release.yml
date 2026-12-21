@@ -1,0 +1,157 @@
+# Release: every push to main → checks → deploy to Cloudflare → verify the live site serves
+# the commit. No staging and no human step after the merge: merging is the ship decision.
+#
+# Rollback: Actions → Release → "Run workflow" on main with `sha` = the commit to put back
+# (the previous sha is printed in every run's summary). The deploy scripts always come from
+# the workflow's own commit, so an older application commit can still be deployed.
+#
+# GitHub settings this workflow expects (see README, "Deploying on Cloudflare"):
+#   repository variable  CLOUDFLARE_ACCOUNT_ID
+#   environment `production` (deployment branches: main only)
+#     secret    CLOUDFLARE_API_TOKEN   token with "Workers Scripts: Edit"
+#     variable  WEB_URL                public URL of the site, e.g. https://stockkart-order.<sub>.workers.dev
+#     variable  VITE_API_URL           API base including /api/v1
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit sha to deploy (rollback). Leave empty for the current commit.
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  TARGET_SHA: ${{ inputs.sha || github.sha }}
+
+jobs:
+  check:
+    name: Typecheck, lint, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout ${{ inputs.sha || github.sha }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 9.8.0
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  deploy:
+    name: Production (Cloudflare)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.WEB_URL }}
+    # Queue, never interrupt: a production deploy always finishes before the next one starts.
+    concurrency:
+      group: order-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      WEB_URL: ${{ vars.WEB_URL }}
+      # Build-time value baked into the bundle (public). VITE_BUILD_SHA is set by the script.
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+    steps:
+      # Names every missing setting at once, before anything is built.
+      - name: Check environment configuration
+        run: |
+          missing=()
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || missing+=("secret CLOUDFLARE_API_TOKEN (environment 'production')")
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || missing+=("variable CLOUDFLARE_ACCOUNT_ID (repository)")
+          [[ -n "$WEB_URL" ]] || missing+=("variable WEB_URL (environment 'production')")
+          [[ -n "$VITE_API_URL" ]] || missing+=("variable VITE_API_URL (environment 'production')")
+          if ((${#missing[@]})); then
+            printf '::error::missing %s\n' "${missing[@]}"
+            exit 1
+          fi
+
+      - name: Checkout source at ${{ env.TARGET_SHA }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.TARGET_SHA }}
+
+      # The deploy scripts always come from the workflow's own commit, so an older application
+      # commit (rollback) is deployed with current tooling.
+      - name: Checkout deploy scripts from the workflow commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          path: .pipeline
+          sparse-checkout: scripts/deploy
+          sparse-checkout-cone-mode: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 9.8.0
+          run_install: false
+
+      # Node 22: Wrangler 4 requires Node.js 22.12 or later.
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and deploy to Cloudflare
+        id: cloudflare
+        run: .pipeline/scripts/deploy/cloudflare-deploy.sh "$TARGET_SHA"
+
+      - name: Verify ${{ vars.WEB_URL }} serves this sha
+        run: .pipeline/scripts/deploy/verify-frontend.sh "$WEB_URL" "$TARGET_SHA" 5
+
+      - name: Job summary
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          PREVIOUS_SHA: ${{ steps.cloudflare.outputs.previous_sha }}
+          VERSION_ID: ${{ steps.cloudflare.outputs.version_id }}
+          DEPLOYMENT_URL: ${{ steps.cloudflare.outputs.deployment_url }}
+        run: |
+          icon="✅"; [[ "$RESULT" == "success" ]] || icon="❌"
+          # shellcheck disable=SC2016 # backticks are Markdown, not shell
+          link() { [[ -n "$1" ]] && printf '[`%s`](https://github.com/%s/commit/%s)' "${1:0:12}" "$GITHUB_REPOSITORY" "$1" || printf '—'; }
+          {
+            echo "## ${icon} Guest ordering app → production — ${RESULT}"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Deployed sha | $(link "$TARGET_SHA") |"
+            echo "| Previous sha | $(link "$PREVIOUS_SHA") |"
+            echo "| Worker version | ${DEPLOYMENT_URL:+[}${VERSION_ID:-—}${DEPLOYMENT_URL:+](${DEPLOYMENT_URL})} |"
+            echo "| URL | ${WEB_URL} |"
+            echo "| Triggered by | ${GITHUB_ACTOR} |"
+            echo "| Time (UTC) | $(date -u +'%Y-%m-%d %H:%M:%S') |"
+            if [[ -n "$PREVIOUS_SHA" ]]; then
+              echo
+              echo "Rollback: run **Release** manually on main with \`sha=${PREVIOUS_SHA}\`."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
