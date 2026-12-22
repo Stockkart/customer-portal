@@ -28,6 +28,7 @@ import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { OrderCard } from '../ui/OrderCard';
 import { AddButton } from '../ui/AddButton';
 import { CategoryNav } from '../ui/CategoryNav';
+import { MenuSheet } from '../ui/MenuSheet';
 import { PortionSheet } from '../ui/PortionSheet';
 import { useWideScreen } from '../lib/useWideScreen';
 
@@ -50,6 +51,7 @@ export function TableOrderPage() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
+  const [query, setQuery] = useState('');
   const [activeSection, setActiveSection] = useState(0);
   const [customizing, setCustomizing] = useState<GuestMenuItem | null>(null);
   const wide = useWideScreen();
@@ -192,7 +194,13 @@ export function TableOrderPage() {
   };
   const itemsWord = picked === 1 ? 'item' : 'items';
 
-  const sectionOpen = (index: number) => wide || openSections.has(index);
+  // A search shows every matching dish at once; without one the sections fold as before.
+  const needle = query.trim().toLowerCase();
+  const matches = (item: GuestMenuItem) => !needle || item.name.toLowerCase().includes(needle);
+  const visibleSections = new Set(
+    data.sections.flatMap((section, index) => (section.items.some(matches) ? [index] : [])),
+  );
+  const sectionOpen = (index: number) => wide || needle !== '' || openSections.has(index);
 
   return (
     <Box bg="canvas" style={{ minHeight: '100vh' }}>
@@ -256,12 +264,9 @@ export function TableOrderPage() {
               : undefined
           }
         >
-          <CategoryNav
-            sections={data.sections}
-            active={activeSection}
-            onPick={jumpTo}
-            wide={wide}
-          />
+          {wide ? (
+            <CategoryNav sections={data.sections} active={activeSection} onPick={jumpTo} />
+          ) : null}
 
           <Stack gap="lg" px={wide ? 'none' : 'md'} pt="sm" style={{ minWidth: 0 }}>
             {notice ? <Alert variant="success">{notice}</Alert> : null}
@@ -284,62 +289,78 @@ export function TableOrderPage() {
               </Stack>
             ) : null}
 
+            <Input
+              type="search"
+              aria-label="Search the menu"
+              placeholder={`Search in ${data.shopName}`}
+              value={query}
+              maxLength={40}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {needle && visibleSections.size === 0 ? (
+              <Text color="secondary" align="center">
+                {`Nothing on the menu matches "${query.trim()}".`}
+              </Text>
+            ) : null}
+
             <Stack gap={wide ? 'xl' : 'sm'} as="section" aria-label="Menu">
-              {data.sections.map((section, index) => (
-                <Box
-                  key={section.title}
-                  id={`menu-section-${index}`}
-                  data-section-index={index}
-                  style={{ scrollMarginTop: wide ? 16 : 64 }}
-                >
-                  {wide ? (
-                    <Text as="h2" variant="heading3" style={{ marginBottom: 4 }}>
-                      {section.title}
-                    </Text>
-                  ) : (
-                    <Button
-                      fullWidth
-                      variant="ghost"
-                      aria-expanded={openSections.has(index)}
-                      aria-controls={`menu-items-${index}`}
-                      onClick={() => toggleSection(index)}
-                      style={{ borderRadius: 0, padding: '14px 4px', minHeight: 52 }}
-                    >
-                      <Box display="flex" justify="between" align="center" width="full" gap="sm">
-                        <Text as="h2" variant="title" style={{ textAlign: 'left' }}>
-                          {`${section.title} (${section.items.length})`}
-                        </Text>
-                        <Text
-                          aria-hidden="true"
-                          weight="bold"
-                          color="secondary"
-                          style={{
-                            transition: 'transform 150ms',
-                            transform: openSections.has(index) ? 'rotate(180deg)' : 'none',
-                          }}
-                        >
-                          ⌄
-                        </Text>
-                      </Box>
-                    </Button>
-                  )}
-                  {sectionOpen(index) ? (
-                    <Box id={`menu-items-${index}`}>
-                      {section.items.map((item, i) => (
-                        <Box key={item.sellableRef} borderTop={i > 0}>
-                          <MenuItemCard
-                            item={item}
-                            cart={cart}
-                            onChange={setQuantity}
-                            onCustomize={setCustomizing}
-                          />
+              {data.sections.map((section, index) =>
+                visibleSections.has(index) ? (
+                  <Box
+                    key={section.title}
+                    id={`menu-section-${index}`}
+                    data-section-index={index}
+                    style={{ scrollMarginTop: wide ? 16 : 64 }}
+                  >
+                    {wide ? (
+                      <Text as="h2" variant="heading3" style={{ marginBottom: 4 }}>
+                        {section.title}
+                      </Text>
+                    ) : (
+                      <Button
+                        fullWidth
+                        variant="ghost"
+                        aria-expanded={openSections.has(index)}
+                        aria-controls={`menu-items-${index}`}
+                        onClick={() => toggleSection(index)}
+                        style={{ borderRadius: 0, padding: '14px 4px', minHeight: 52 }}
+                      >
+                        <Box display="flex" justify="between" align="center" width="full" gap="sm">
+                          <Text as="h2" variant="title" style={{ textAlign: 'left' }}>
+                            {`${section.title} (${section.items.length})`}
+                          </Text>
+                          <Text
+                            aria-hidden="true"
+                            weight="bold"
+                            color="secondary"
+                            style={{
+                              transition: 'transform 150ms',
+                              transform: openSections.has(index) ? 'rotate(180deg)' : 'none',
+                            }}
+                          >
+                            ⌄
+                          </Text>
                         </Box>
-                      ))}
-                    </Box>
-                  ) : null}
-                  {wide ? null : <Box borderBottom />}
-                </Box>
-              ))}
+                      </Button>
+                    )}
+                    {sectionOpen(index) ? (
+                      <Box id={`menu-items-${index}`}>
+                        {section.items.filter(matches).map((item, i) => (
+                          <Box key={item.sellableRef} borderTop={i > 0}>
+                            <MenuItemCard
+                              item={item}
+                              cart={cart}
+                              onChange={setQuantity}
+                              onCustomize={setCustomizing}
+                            />
+                          </Box>
+                        ))}
+                      </Box>
+                    ) : null}
+                    {wide ? null : <Box borderBottom />}
+                  </Box>
+                ) : null,
+              )}
             </Stack>
 
             <Text variant="caption" color="muted" align="center">
@@ -386,6 +407,16 @@ export function TableOrderPage() {
           </Box>
         </Box>
       ) : null}
+
+      {wide || reviewing || customizing ? null : (
+        <MenuSheet
+          sections={data.sections}
+          active={activeSection}
+          visible={visibleSections}
+          onPick={jumpTo}
+          raised={picked > 0}
+        />
+      )}
 
       <PortionSheet
         item={customizing}
