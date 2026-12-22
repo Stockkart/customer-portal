@@ -126,9 +126,17 @@ export function TableOrderPage() {
           .filter(([, quantity]) => quantity > 0)
           .map(([sellableRef, quantity]) => ({ sellableRef, quantity })),
       };
-      return secret
-        ? cafeGuestApi.reorder(secret, input, key)
-        : cafeGuestApi.firstOrder(qrToken, input, key);
+      if (!secret) return cafeGuestApi.firstOrder(qrToken, input, key);
+      try {
+        return await cafeGuestApi.reorder(secret, input, key);
+      } catch (error) {
+        if (!(error instanceof GuestApiError && error.status === 410)) throw error;
+        // The cashier ended this session while the guest was choosing. The 410 came before any
+        // order was made, so the same lines go in as the first order of a new session, under a
+        // new key; otherwise the guest's order would vanish behind a "session ended" notice.
+        clearSessionSecret(qrToken);
+        return cafeGuestApi.firstOrder(qrToken, input, crypto.randomUUID());
+      }
     },
     onSuccess: (order) => {
       attemptKey.current = null;
