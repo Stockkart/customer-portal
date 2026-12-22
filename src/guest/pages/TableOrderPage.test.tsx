@@ -201,6 +201,32 @@ describe('TableOrderPage', () => {
     expect(window.localStorage.getItem('stockkart.cafe.session.tok1')).toBeNull();
   });
 
+  it('places the order as a new session when the old one was closed after the guest chose', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+    window.localStorage.setItem(
+      'stockkart.cafe.guest',
+      JSON.stringify({ name: 'Asha', phone: '9876543210' }),
+    );
+    api.orders.mockResolvedValue([]);
+    api.reorder.mockRejectedValue(new GuestApiError('Session closed', 410));
+    api.firstOrder.mockResolvedValue(order({ groupSecret: 'secret-2' }));
+    renderPage();
+    await screen.findByText('Brew Co');
+    fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+
+    await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(1));
+    const [token, input, key] = api.firstOrder.mock.calls[0];
+    expect(token).toBe('tok1');
+    expect(input.lines).toEqual([{ sellableRef: 'menu:latte', quantity: 1 }]);
+    expect(key).not.toBe(api.reorder.mock.calls[0][2]);
+    await waitFor(() =>
+      expect(window.localStorage.getItem('stockkart.cafe.session.tok1')).toBe('secret-2'),
+    );
+    expect(await screen.findByText('Order #12 placed.')).toBeTruthy();
+  });
+
   it('opens a portion chooser for a dish with more than one portion', async () => {
     api.menu.mockResolvedValue({
       ...menu,
