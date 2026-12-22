@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
+import { ChevronRight, Search } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -30,6 +31,7 @@ import { AddButton } from '../ui/AddButton';
 import { CategoryNav } from '../ui/CategoryNav';
 import { MenuSheet } from '../ui/MenuSheet';
 import { PortionSheet } from '../ui/PortionSheet';
+import { BOTTOM_SHEET } from '../ui/sheetStyle';
 import { useWideScreen } from '../lib/useWideScreen';
 
 export function meta() {
@@ -55,7 +57,7 @@ export function TableOrderPage() {
   const [activeSection, setActiveSection] = useState(0);
   const [customizing, setCustomizing] = useState<GuestMenuItem | null>(null);
   const wide = useWideScreen();
-  // Sections fold like a food-app menu: the first starts open, a tap on a header or chip opens one.
+  // Sections fold like a food-app menu: the first starts open, a tap on a header or a Menu pick opens one.
   const [openSections, setOpenSections] = useState<ReadonlySet<number>>(() => new Set([0]));
   // Scroll after the section has opened, so the page does not jump to a stale position.
   const [scrollTarget, setScrollTarget] = useState<number | null>(null);
@@ -64,12 +66,6 @@ export function TableOrderPage() {
     document.getElementById(`menu-section-${scrollTarget}`)?.scrollIntoView({ behavior: 'smooth' });
     setScrollTarget(null);
   }, [scrollTarget]);
-  useEffect(() => {
-    // Keep the lit chip visible in the sideways-scrolling chip row.
-    document
-      .querySelector(`[data-chip-index="${activeSection}"]`)
-      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [activeSection]);
   const toggleSection = (index: number) =>
     setOpenSections((prev) => {
       const next = new Set(prev);
@@ -105,7 +101,7 @@ export function TableOrderPage() {
 
   const sectionCount = menu.data?.sections.length ?? 0;
   useEffect(() => {
-    // Light up the chip of the section being read.
+    // Light up the section being read.
     if (!sectionCount || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -211,46 +207,65 @@ export function TableOrderPage() {
           paddingBottom: picked > 0 ? 112 : 32,
         }}
       >
-        <Box px={wide ? 'xl' : 'md'} pt="lg" pb="md">
-          <Stack gap="xs">
-            <Inline justify="between" align="start" gap="sm">
-              <Text as="h1" variant="heading1" style={{ lineHeight: 1.1 }}>
+        <Box px={wide ? 'xl' : 'md'} pt="md" pb="xs">
+          <Inline justify="between" align="start" gap="sm">
+            <Stack gap="xs" style={{ minWidth: 0 }}>
+              <Text as="h1" variant="heading2" style={{ letterSpacing: 0 }}>
                 {data.shopName}
               </Text>
-              <ThemeSwitch />
-            </Inline>
-            <Inline gap="sm" flexWrap>
-              <Box
-                px="sm"
-                py="xs"
-                style={{
-                  background: 'var(--sk-color-accent-soft)',
-                  borderRadius: 'var(--sk-radius-full)',
-                }}
-              >
+              <Inline gap="sm" flexWrap>
                 <Text
                   variant="caption"
-                  weight="semibold"
+                  weight="medium"
                   style={{ color: 'var(--sk-color-accent-text)' }}
                 >
                   {`Ordering at ${data.tableName}`}
                 </Text>
-              </Box>
-              <Text variant="caption" color="secondary">
-                {data.pricesIncludeGst ? 'Prices include GST' : 'GST is added to these prices'}
-              </Text>
-            </Inline>
-          </Stack>
+                <Text variant="caption" color="secondary">
+                  {data.pricesIncludeGst ? 'Prices include GST' : 'GST is added to these prices'}
+                </Text>
+              </Inline>
+            </Stack>
+            <ThemeSwitch />
+          </Inline>
         </Box>
         <Box
-          style={{
-            height: 3,
-            background: 'var(--sk-gradient-brand-horizontal)',
-            opacity: 0.8,
-            margin: wide ? '0 32px' : '0 16px',
-            borderRadius: 2,
-          }}
-        />
+          bg="canvas"
+          position="sticky"
+          zIndex="sticky"
+          px={wide ? 'xl' : 'md'}
+          py="sm"
+          style={{ top: 0 }}
+        >
+          <Box position="relative">
+            <Search
+              size={20}
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: 16,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--guest-red)',
+                pointerEvents: 'none',
+              }}
+            />
+            <Input
+              type="search"
+              aria-label="Search the menu"
+              placeholder={`Search in ${data.shopName}`}
+              value={query}
+              maxLength={40}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{
+                minHeight: 46,
+                paddingLeft: 46,
+                borderRadius: 'var(--sk-radius-full)',
+                background: 'var(--sk-color-bg-muted)',
+              }}
+            />
+          </Box>
+        </Box>
 
         <Box
           style={
@@ -289,64 +304,78 @@ export function TableOrderPage() {
               </Stack>
             ) : null}
 
-            <Input
-              type="search"
-              aria-label="Search the menu"
-              placeholder={`Search in ${data.shopName}`}
-              value={query}
-              maxLength={40}
-              onChange={(e) => setQuery(e.target.value)}
-            />
             {needle && visibleSections.size === 0 ? (
               <Text color="secondary" align="center">
                 {`Nothing on the menu matches "${query.trim()}".`}
               </Text>
             ) : null}
 
-            <Stack gap={wide ? 'xl' : 'sm'} as="section" aria-label="Menu">
+            <Stack gap={wide ? 'xl' : 'none'} as="section" aria-label="Menu">
               {data.sections.map((section, index) =>
                 visibleSections.has(index) ? (
                   <Box
                     key={section.title}
                     id={`menu-section-${index}`}
                     data-section-index={index}
-                    style={{ scrollMarginTop: wide ? 16 : 64 }}
+                    style={{
+                      scrollMarginTop: 72,
+                      // Full-width bands between sections, out over the page's side padding.
+                      ...(wide
+                        ? {}
+                        : {
+                            margin: '0 calc(-1 * var(--sk-space-md))',
+                            padding: '0 var(--sk-space-md)',
+                            borderBottom: '8px solid var(--guest-band)',
+                          }),
+                    }}
                   >
                     {wide ? (
-                      <Text as="h2" variant="heading3" style={{ marginBottom: 4 }}>
+                      <Text as="h2" className="guest-title" variant="heading3">
                         {section.title}
                       </Text>
                     ) : (
                       <Button
                         fullWidth
                         variant="ghost"
-                        aria-expanded={openSections.has(index)}
+                        aria-expanded={sectionOpen(index)}
                         aria-controls={`menu-items-${index}`}
                         onClick={() => toggleSection(index)}
-                        style={{ borderRadius: 0, padding: '14px 4px', minHeight: 52 }}
+                        style={{ borderRadius: 0, padding: 0, minHeight: 64 }}
                       >
                         <Box display="flex" justify="between" align="center" width="full" gap="sm">
-                          <Text as="h2" variant="title" style={{ textAlign: 'left' }}>
-                            {`${section.title} (${section.items.length})`}
-                          </Text>
                           <Text
-                            aria-hidden="true"
-                            weight="bold"
-                            color="secondary"
-                            style={{
-                              transition: 'transform 150ms',
-                              transform: openSections.has(index) ? 'rotate(180deg)' : 'none',
-                            }}
+                            as="h2"
+                            className="guest-title"
+                            variant="title"
+                            style={{ textAlign: 'left' }}
                           >
-                            ⌄
+                            {section.title}
                           </Text>
+                          <Box
+                            aria-hidden="true"
+                            style={{
+                              flexShrink: 0,
+                              borderLeft: '6px solid transparent',
+                              borderRight: '6px solid transparent',
+                              borderTop: '7px solid var(--sk-color-text-secondary)',
+                              transition: 'transform 150ms',
+                              transform: sectionOpen(index) ? 'rotate(180deg)' : 'none',
+                            }}
+                          />
                         </Box>
                       </Button>
                     )}
                     {sectionOpen(index) ? (
                       <Box id={`menu-items-${index}`}>
                         {section.items.filter(matches).map((item, i) => (
-                          <Box key={item.sellableRef} borderTop={i > 0}>
+                          <Box
+                            key={item.sellableRef}
+                            style={
+                              i > 0
+                                ? { borderTop: '1px dashed var(--sk-color-border-default)' }
+                                : undefined
+                            }
+                          >
                             <MenuItemCard
                               item={item}
                               cart={cart}
@@ -357,7 +386,6 @@ export function TableOrderPage() {
                         ))}
                       </Box>
                     ) : null}
-                    {wide ? null : <Box borderBottom />}
                   </Box>
                 ) : null,
               )}
@@ -390,18 +418,22 @@ export function TableOrderPage() {
               aria-label={`Review order, ${picked} ${itemsWord}`}
               onClick={() => setReviewing(true)}
               style={{
-                background: 'var(--sk-gradient-brand-horizontal)',
                 boxShadow: 'var(--sk-shadow-lg)',
-                borderRadius: 'var(--sk-radius-lg)',
+                borderRadius: 12,
+                padding: '0 18px',
+                minHeight: 56,
               }}
             >
               <Box display="flex" justify="between" align="center" width="full">
-                <Text weight="bold" style={{ color: '#fff' }}>
+                <Text weight="medium" style={{ color: '#fff' }}>
                   {`${picked} ${itemsWord} added`}
                 </Text>
-                <Text weight="bold" style={{ color: '#fff' }}>
-                  View order ›
-                </Text>
+                <Inline gap="xs" align="center">
+                  <Text weight="semibold" style={{ color: '#fff' }}>
+                    View order
+                  </Text>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </Inline>
               </Box>
             </Button>
           </Box>
@@ -425,7 +457,12 @@ export function TableOrderPage() {
         onClose={() => setCustomizing(null)}
       />
 
-      <Modal open={reviewing} onClose={() => setReviewing(false)} size="full">
+      <Modal
+        open={reviewing}
+        onClose={() => setReviewing(false)}
+        size="full"
+        style={wide ? undefined : BOTTOM_SHEET}
+      >
         <Modal.Header title="Your order" />
         <Modal.Body>
           <Stack gap="md">

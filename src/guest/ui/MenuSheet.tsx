@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Box, Button, Inline, Stack, Text } from '@inventory-platform/ui-kit';
-import { UtensilsCrossed, X } from 'lucide-react';
+import { Utensils, X } from 'lucide-react';
 import type { GuestMenuSection } from '../types/guest';
 
 interface MenuSheetProps {
@@ -31,7 +31,7 @@ export function MenuSheet({ sections, active, visible, onPick, raised }: MenuShe
           position="fixed"
           zIndex="modal"
           onClick={() => setOpen(false)}
-          style={{ inset: 0, background: 'rgba(0, 0, 0, 0.55)' }}
+          style={{ inset: 0, background: 'rgba(0, 0, 0, 0.7)' }}
         />
       ) : null}
       <Box
@@ -50,14 +50,14 @@ export function MenuSheet({ sections, active, visible, onPick, raised }: MenuShe
             <Box
               as="nav"
               aria-label="Menu sections"
-              bg="surface"
+              bg="elevated"
               style={{
                 width: 'min(100%, 320px)',
                 maxHeight: '60vh',
                 overflowY: 'auto',
-                borderRadius: 'var(--sk-radius-lg)',
+                borderRadius: 16,
                 boxShadow: 'var(--sk-shadow-lg)',
-                padding: '8px 0',
+                padding: '10px 0',
                 pointerEvents: 'auto',
               }}
             >
@@ -74,13 +74,14 @@ export function MenuSheet({ sections, active, visible, onPick, raised }: MenuShe
                       borderRadius: 0,
                       minHeight: 48,
                       padding: '10px 20px',
-                      color: on ? 'var(--sk-color-accent-text)' : 'var(--sk-color-text-primary)',
-                      fontWeight: on ? 700 : 400,
+                      color: on ? 'var(--sk-color-accent-text)' : 'var(--sk-color-text-secondary)',
+                      fontWeight: on ? 600 : 400,
                     }}
                   >
                     <Box display="flex" justify="between" align="center" width="full" gap="md">
                       <Text
                         as="span"
+                        className="guest-title"
                         style={{ textAlign: 'left', color: 'inherit', fontWeight: 'inherit' }}
                       >
                         {section.title}
@@ -99,21 +100,21 @@ export function MenuSheet({ sections, active, visible, onPick, raised }: MenuShe
             onClick={() => setOpen((v) => !v)}
             style={{
               pointerEvents: 'auto',
-              borderRadius: 'var(--sk-radius-lg)',
-              background: '#1f1f23',
+              borderRadius: 12,
+              background: 'var(--guest-pill)',
               color: '#fff',
               boxShadow: 'var(--sk-shadow-lg)',
               minHeight: 48,
-              padding: '0 20px',
+              padding: '0 18px',
             }}
           >
             <Inline gap="sm" align="center">
               {open ? (
-                <X size={16} aria-hidden="true" />
+                <X size={18} aria-hidden="true" />
               ) : (
-                <UtensilsCrossed size={16} aria-hidden="true" />
+                <Utensils size={18} aria-hidden="true" />
               )}
-              <Text as="span" weight="semibold" style={{ color: '#fff' }}>
+              <Text as="span" weight="medium" style={{ color: '#fff' }}>
                 {open ? 'Close' : 'Menu'}
               </Text>
             </Inline>

@@ -35,7 +35,7 @@ export const links: LinksFunction = () => [
   },
   {
     rel: 'stylesheet',
-    href: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap',
+    href: 'https://fonts.googleapis.com/css2?family=Lexend:wght@300..700&display=swap',
   },
 ];
 

@@ -22,12 +22,16 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
     ? choices.map((c) => `${c.portion} ${menuPrice(c.price)}`).join(' · ')
     : menuPrice(choices[0].price);
   return (
-    <Inline align="center" gap="md" py="md" style={item.soldOut ? { opacity: 0.5 } : undefined}>
+    <Inline align="center" gap="md" style={{ padding: '20px 0', opacity: item.soldOut ? 0.5 : 1 }}>
       <Stack gap="xs" flex="1" style={{ minWidth: 0 }}>
-        <Text weight="semibold" style={{ fontSize: '1.05rem' }}>
+        <Text
+          className="guest-title"
+          weight="medium"
+          style={{ fontSize: '1.0625rem', lineHeight: 1.35, color: 'var(--guest-dish)' }}
+        >
           {item.name}
         </Text>
-        <Text variant="caption" color="secondary">
+        <Text weight="medium" style={{ fontSize: '0.9375rem', color: 'var(--guest-dish)' }}>
           {priceLine}
         </Text>
       </Stack>

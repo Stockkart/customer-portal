@@ -10,10 +10,10 @@ interface AddButtonProps {
   customizable?: boolean;
 }
 
-const BOX = { minWidth: 96, borderRadius: 'var(--sk-radius-md)' } as const;
+const BOX = { width: 112, minHeight: 44, borderRadius: 10 } as const;
 const ON_ACCENT = { color: 'var(--sk-color-on-accent)', padding: '0 12px', fontSize: '1.2rem' };
 
-/** Food-app ADD button: outlined ADD+, then a filled − qty + once something is picked. */
+/** Food-app ADD button: pink ADD with a corner +, then a filled − qty + once something is picked. */
 export function AddButton({ label, quantity, onAdd, onRemove, customizable }: AddButtonProps) {
   return (
     <Stack gap="xs" align="center" flexShrink={0}>
@@ -25,19 +25,26 @@ export function AddButton({ label, quantity, onAdd, onRemove, customizable }: Ad
           onClick={onAdd}
           style={{
             ...BOX,
-            border: '1px solid var(--sk-color-accent)',
-            background: 'var(--sk-color-bg-surface)',
+            position: 'relative',
+            border: '1px solid var(--guest-red)',
+            background: 'var(--sk-color-accent-soft)',
             color: 'var(--sk-color-accent-text)',
-            fontWeight: 700,
-            letterSpacing: '0.06em',
-            boxShadow: 'var(--sk-shadow-sm)',
+            fontSize: '1.1rem',
+            fontWeight: 600,
           }}
         >
           ADD
           <Text
             as="span"
-            weight="bold"
-            style={{ marginLeft: 4, fontSize: '0.9rem', color: 'inherit' }}
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: 3,
+              right: 8,
+              fontSize: '1rem',
+              lineHeight: 1,
+              color: 'inherit',
+            }}
           >
             +
           </Text>
@@ -47,7 +54,7 @@ export function AddButton({ label, quantity, onAdd, onRemove, customizable }: Ad
           display="inline-flex"
           align="center"
           justify="between"
-          style={{ ...BOX, background: 'var(--sk-color-accent)', boxShadow: 'var(--sk-shadow-sm)' }}
+          style={{ ...BOX, background: 'var(--sk-color-accent)' }}
         >
           <Button
             size="lg"
@@ -78,7 +85,7 @@ export function AddButton({ label, quantity, onAdd, onRemove, customizable }: Ad
       )}
       {customizable ? (
         <Text variant="micro" color="muted">
-          customizable
+          customisable
         </Text>
       ) : null}
     </Stack>

@@ -103,7 +103,7 @@ describe('TableOrderPage', () => {
     expect(await screen.findByText('Brew Co')).toBeTruthy();
     expect(screen.getByText('Mocha')).toBeTruthy();
     expect(screen.getByText('Large ₹180')).toBeTruthy();
-    expect(screen.queryByText('customizable')).toBeNull();
+    expect(screen.queryByText('customisable')).toBeNull();
     expect(screen.getByText('Sold out')).toBeTruthy();
   });
 
@@ -112,7 +112,7 @@ describe('TableOrderPage', () => {
     await screen.findByText('Brew Co');
     expect(screen.getByText('Latte')).toBeTruthy();
     expect(screen.queryByText('Samosa')).toBeNull();
-    const header = screen.getByRole('button', { name: /Snacks \(1\)/, expanded: false });
+    const header = screen.getByRole('button', { name: 'Snacks', expanded: false });
     fireEvent.click(header);
     expect(screen.getByText('Samosa')).toBeTruthy();
     expect(header.getAttribute('aria-expanded')).toBe('true');
@@ -301,7 +301,7 @@ describe('TableOrderPage', () => {
     });
     renderPage();
     await screen.findByText('Half ₹130 · Full ₹210');
-    expect(screen.getByText('customizable')).toBeTruthy();
+    expect(screen.getByText('customisable')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add Malai Chaap' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Malai Chaap · Full' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));

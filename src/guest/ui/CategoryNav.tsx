@@ -1,4 +1,4 @@
-import { Button, Stack } from '@inventory-platform/ui-kit';
+import { Button, Stack, Text } from '@inventory-platform/ui-kit';
 import type { GuestMenuSection } from '../types/guest';
 
 interface CategoryNavProps {
@@ -18,7 +18,7 @@ export function CategoryNav({ sections, active, onPick }: CategoryNavProps) {
       position="sticky"
       bg="canvas"
       zIndex="sticky"
-      style={{ top: 16, alignSelf: 'start', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' }}
+      style={{ top: 78, alignSelf: 'start', maxHeight: 'calc(100vh - 94px)', overflowY: 'auto' }}
     >
       {sections.map((section, index) => {
         const on = index === active;
@@ -36,15 +36,17 @@ export function CategoryNav({ sections, active, onPick }: CategoryNavProps) {
               minHeight: 44,
               whiteSpace: 'normal',
               lineHeight: 1.35,
-              background: on
-                ? 'linear-gradient(90deg, transparent, var(--sk-color-accent-soft))'
-                : 'transparent',
-              color: on ? 'var(--sk-color-accent-text)' : 'var(--sk-color-text-primary)',
+              background: on ? 'var(--sk-color-accent-soft)' : 'transparent',
+              color: on ? 'var(--sk-color-accent-text)' : 'var(--sk-color-text-secondary)',
               borderRight: on ? '3px solid var(--sk-color-accent)' : '3px solid transparent',
               fontWeight: on ? 600 : 400,
             }}
           >
-            {`${section.title} (${section.items.length})`}
+            <Text
+              as="span"
+              className="guest-title"
+              style={{ font: 'inherit', color: 'inherit' }}
+            >{`${section.title} (${section.items.length})`}</Text>
           </Button>
         );
       })}
