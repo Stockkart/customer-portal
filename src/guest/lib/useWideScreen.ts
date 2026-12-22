@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 const QUERY = '(min-width: 840px)';
 
-/** True on a tablet or laptop: the menu then gets a category sidebar instead of chips. */
+/** True on a tablet or laptop: the menu then gets a category sidebar instead of the Menu button. */
 export function useWideScreen(): boolean {
   const [wide, setWide] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.(QUERY).matches,

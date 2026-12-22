@@ -2,7 +2,9 @@ import { Button, Inline, Modal, Stack, Text } from '@inventory-platform/ui-kit';
 import { choicesOf } from '../lib/menuChoices';
 import { menuPrice } from '../lib/guestView';
 import type { GuestMenuItem } from '../types/guest';
+import { useWideScreen } from '../lib/useWideScreen';
 import { AddButton } from './AddButton';
+import { BOTTOM_SHEET } from './sheetStyle';
 
 interface PortionSheetProps {
   item: GuestMenuItem | null;
@@ -13,10 +15,17 @@ interface PortionSheetProps {
 
 /** Pick Half / Full (or any portion) of one dish. */
 export function PortionSheet({ item, cart, onChange, onClose }: PortionSheetProps) {
+  const wide = useWideScreen();
   if (!item) return null;
   return (
-    <Modal open onClose={onClose} size="sm">
-      <Modal.Header title={item.name} />
+    <Modal open onClose={onClose} size="sm" style={wide ? undefined : BOTTOM_SHEET}>
+      <Modal.Header
+        title={
+          <Text as="span" variant="title" className="guest-title">
+            {item.name}
+          </Text>
+        }
+      />
       <Modal.Body>
         <Stack gap="md">
           <Text variant="caption" color="secondary">

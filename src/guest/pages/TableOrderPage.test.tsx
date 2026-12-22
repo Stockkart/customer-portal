@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { installMemoryLocalStorage } from '../testing/memoryStorage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider } from '@inventory-platform/ui-kit';
@@ -69,14 +69,15 @@ const order = (over: Partial<GuestOrder> = {}): GuestOrder => ({
   ...over,
 });
 
-function renderPage() {
+function renderPage(path = '/t/tok1') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <ThemeProvider>
-        <MemoryRouter initialEntries={['/t/tok1']}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/t/:qrToken" element={<TableOrderPage />} />
+            <Route path="/:shop/:qrToken" element={<TableOrderPage />} />
           </Routes>
         </MemoryRouter>
       </ThemeProvider>
@@ -102,7 +103,7 @@ describe('TableOrderPage', () => {
     expect(await screen.findByText('Brew Co')).toBeTruthy();
     expect(screen.getByText('Mocha')).toBeTruthy();
     expect(screen.getByText('Large ₹180')).toBeTruthy();
-    expect(screen.queryByText('customizable')).toBeNull();
+    expect(screen.queryByText('customisable')).toBeNull();
     expect(screen.getByText('Sold out')).toBeTruthy();
   });
 
@@ -111,7 +112,7 @@ describe('TableOrderPage', () => {
     await screen.findByText('Brew Co');
     expect(screen.getByText('Latte')).toBeTruthy();
     expect(screen.queryByText('Samosa')).toBeNull();
-    const header = screen.getByRole('button', { name: /Snacks \(1\)/, expanded: false });
+    const header = screen.getByRole('button', { name: 'Snacks', expanded: false });
     fireEvent.click(header);
     expect(screen.getByText('Samosa')).toBeTruthy();
     expect(header.getAttribute('aria-expanded')).toBe('true');
@@ -227,6 +228,56 @@ describe('TableOrderPage', () => {
     expect(await screen.findByText('Order #12 placed.')).toBeTruthy();
   });
 
+  it('opens the table from a link with the shop name in it, by the token alone', async () => {
+    renderPage('/brew-co/tok1');
+    expect(await screen.findByText('Brew Co')).toBeTruthy();
+    expect(api.menu).toHaveBeenCalledWith('tok1');
+  });
+
+  it('opens the same table whatever name is in front of the token', async () => {
+    renderPage('/some-old-name/tok1');
+    expect(await screen.findByText('Brew Co')).toBeTruthy();
+    expect(api.menu).toHaveBeenCalledWith('tok1');
+  });
+
+  it('searches the menu: matching dishes in every section, or a note when none match', async () => {
+    renderPage();
+    await screen.findByText('Brew Co');
+    expect(screen.queryByText('Samosa')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Search the menu'), { target: { value: 'sam' } });
+    expect(screen.getByText('Samosa')).toBeTruthy();
+    expect(screen.queryByText('Latte')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Search the menu'), { target: { value: 'zzz' } });
+    expect(screen.getByText('Nothing on the menu matches "zzz".')).toBeTruthy();
+    expect(screen.queryByText('Samosa')).toBeNull();
+  });
+
+  it('opens the sections with their dish counts from the Menu button, and jumps to the one picked', async () => {
+    // jsdom has no scrollIntoView; the jump itself is the browser's.
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderPage();
+    await screen.findByText('Brew Co');
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    const sections = screen.getByRole('navigation', { name: 'Menu sections' });
+    expect(sections.textContent).toContain('Coffee3');
+    expect(sections.textContent).toContain('Snacks1');
+    expect(screen.queryByText('Samosa')).toBeNull();
+    fireEvent.click(within(sections).getByRole('button', { name: /Snacks/ }));
+    expect(screen.getByText('Samosa')).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Menu sections' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy();
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+  });
+
+  it('turns the Menu button into Close while the sections are open', async () => {
+    renderPage();
+    await screen.findByText('Brew Co');
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('navigation', { name: 'Menu sections' })).toBeNull();
+  });
+
   it('opens a portion chooser for a dish with more than one portion', async () => {
     api.menu.mockResolvedValue({
       ...menu,
@@ -250,7 +301,7 @@ describe('TableOrderPage', () => {
     });
     renderPage();
     await screen.findByText('Half ₹130 · Full ₹210');
-    expect(screen.getByText('customizable')).toBeTruthy();
+    expect(screen.getByText('customisable')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add Malai Chaap' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Malai Chaap · Full' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));

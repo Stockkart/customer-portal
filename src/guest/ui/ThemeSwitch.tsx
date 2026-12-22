@@ -1,21 +1,27 @@
-import { Button, Text, useTheme } from '@inventory-platform/ui-kit';
+import { Button, useTheme } from '@inventory-platform/ui-kit';
+import { Moon, Sun } from 'lucide-react';
 
 /** Light / dark switch for the guest; the choice is remembered on this phone. */
 export function ThemeSwitch() {
   const { theme, toggleTheme } = useTheme();
   const next = theme === 'dark' ? 'light' : 'dark';
+  const Icon = theme === 'dark' ? Sun : Moon;
   return (
     <Button
       variant="outline"
-      size="md"
       aria-label={`Switch to ${next} theme`}
       onClick={toggleTheme}
-      style={{ borderRadius: 'var(--sk-radius-full)', flexShrink: 0, fontWeight: 600 }}
+      style={{
+        width: 44,
+        height: 44,
+        padding: 0,
+        flexShrink: 0,
+        borderRadius: 'var(--sk-radius-full)',
+        borderColor: 'var(--sk-color-border-default)',
+        color: 'var(--sk-color-text-primary)',
+      }}
     >
-      <Text as="span" aria-hidden="true" style={{ fontSize: '1.1rem', marginRight: 6 }}>
-        {theme === 'dark' ? '☀️' : '🌙'}
-      </Text>
-      {theme === 'dark' ? 'Light' : 'Dark'}
+      <Icon size={20} aria-hidden="true" />
     </Button>
   );
 }

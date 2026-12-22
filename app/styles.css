@@ -1,5 +1,49 @@
 @import '@inventory-platform/ui-kit/theme/tokens.css';
 
+/* The guest menu's own look: food-app red, slate text and Lexend, over the ui-kit tokens.
+   `:root[data-theme]` outranks the ui-kit blocks whichever stylesheet loads last. */
+:root[data-theme] {
+  --sk-font-sans: 'Lexend', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --sk-font-display: var(--sk-font-sans);
+  /* Fill behind white text (4.5:1). The brighter --guest-red is for outlines, icons and ADD. */
+  --sk-color-brand: #de3142;
+  --sk-color-brand-hover: #c42838;
+  --guest-red: #ef4f5f;
+  --guest-pill: #2f2f37;
+}
+
+:root[data-theme='light'] {
+  --sk-color-bg-surface: #ffffff;
+  --sk-color-bg-muted: #f8f9fd;
+  --sk-color-text-primary: #1c1c1c;
+  --sk-color-text-secondary: #596378;
+  --sk-color-text-muted: #6b7385;
+  --sk-color-border-default: #e6e8f0;
+  --sk-color-brand-soft: #fff5f6;
+  --sk-color-accent-text: #de3142;
+  --sk-color-focus-ring: rgba(239, 79, 95, 0.35);
+  --guest-dish: #2b3245;
+  --guest-band: #f4f5fb;
+}
+
+:root[data-theme='dark'] {
+  --sk-color-brand-soft: rgba(239, 79, 95, 0.14);
+  --sk-color-accent-text: #ff8a95;
+  --sk-color-focus-ring: rgba(255, 138, 149, 0.45);
+  --guest-red: #ff7583;
+  --guest-dish: #edeef0;
+  --guest-band: #1b1c1f;
+}
+
+/* Shops type "main course" and "Breakfast" side by side; show both with a capital. */
+.guest-title {
+  display: block;
+}
+
+.guest-title::first-letter {
+  text-transform: uppercase;
+}
+
 *,
 *::before,
 *::after {

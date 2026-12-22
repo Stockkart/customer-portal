@@ -15,8 +15,8 @@ export const THEME_SCOPED_PREFIX = 'sk-theme:';
 /** Written by the old toggle. Ignored, so everyone starts on the new default; removed on write. */
 export const LEGACY_THEME_KEY = 'theme';
 
-/** Until someone picks otherwise: dark mode, Navy accent. */
-export const DEFAULT_MODE: ThemeMode = 'dark';
+/** Differs from inventory-platform (dark) on purpose: a guest's menu opens light, like a food app. */
+export const DEFAULT_MODE: ThemeMode = 'light';
 
 export const DARK_QUERY = '(prefers-color-scheme: dark)';
 
