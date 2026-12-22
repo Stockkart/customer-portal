@@ -62,8 +62,19 @@ export const cafeGuestApi = {
       }),
     ),
 
+  /**
+   * The secret travels in a header, so the URL is the same for every session. A browser keeps a
+   * 410 ("session ended") under that URL and hands it back for a brand-new, valid session too,
+   * so the guest who orders again is told at once that the session ended. The timestamp makes
+   * each poll a URL the browser has not seen.
+   */
   orders: (secret: string): Promise<GuestOrder[]> =>
-    call(axios.get(`${PUBLIC_BASE_URL}/g/orders`, { headers: headers(secret) })),
+    call(
+      axios.get(`${PUBLIC_BASE_URL}/g/orders`, {
+        headers: headers(secret),
+        params: { _: Date.now() },
+      }),
+    ),
 
   paidClaim: (secret: string, orderId: string): Promise<GuestOrder> =>
     call(
