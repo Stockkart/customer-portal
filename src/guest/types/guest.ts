@@ -21,6 +21,16 @@ export interface GuestMenuItem {
   price: number | null;
   portions: GuestPortion[] | null;
   soldOut: boolean;
+  /**
+   * What the owner set on the dish. Optional so a menu from an older API still parses: absent
+   * means unmarked, not spicy, no description or photo, not a bestseller.
+   */
+  foodType?: 'VEG' | 'EGG' | 'NON_VEG' | null;
+  spicy?: boolean;
+  description?: string | null;
+  /** Relative to the API origin (`/api/public/cafe/t/<token>/photos/<file>`). */
+  photoUrl?: string | null;
+  bestseller?: boolean;
 }
 
 export interface GuestMenuSection {

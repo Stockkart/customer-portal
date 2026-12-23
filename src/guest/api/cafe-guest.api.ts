@@ -9,6 +9,17 @@ import type { GuestMenu, GuestOrder, GuestPlaceOrderInput } from '../types/guest
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
 const PUBLIC_BASE_URL = `${API_BASE_URL.replace(/\/api\/v1\/?$/, '')}/api/public/cafe`;
 
+/**
+ * A dish photo's address. The API sends it relative to its own origin and the page lives elsewhere,
+ * so the origin is put in front. Anything that is not an address on the API's origin is refused
+ * (null), so a bad value can neither load a stranger's image nor become a script.
+ */
+export function guestPhotoSrc(photoUrl: string): string | null {
+  const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+  if (photoUrl.startsWith('/') && !photoUrl.startsWith('//')) return `${origin}${photoUrl}`;
+  return photoUrl.startsWith(`${origin}/`) ? photoUrl : null;
+}
+
 export class GuestApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);

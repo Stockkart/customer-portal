@@ -5,10 +5,12 @@ interface CategoryNavProps {
   sections: GuestMenuSection[];
   active: number;
   onPick: (index: number) => void;
+  /** Where the sticky list starts: just under the page's sticky search box. */
+  top?: number;
 }
 
 /** The sections down the side of a wide screen; a phone uses the Menu button (MenuSheet). */
-export function CategoryNav({ sections, active, onPick }: CategoryNavProps) {
+export function CategoryNav({ sections, active, onPick, top = 78 }: CategoryNavProps) {
   return (
     <Stack
       as="nav"
@@ -18,7 +20,12 @@ export function CategoryNav({ sections, active, onPick }: CategoryNavProps) {
       position="sticky"
       bg="canvas"
       zIndex="sticky"
-      style={{ top: 78, alignSelf: 'start', maxHeight: 'calc(100vh - 94px)', overflowY: 'auto' }}
+      style={{
+        top,
+        alignSelf: 'start',
+        maxHeight: `calc(100vh - ${top + 16}px)`,
+        overflowY: 'auto',
+      }}
     >
       {sections.map((section, index) => {
         const on = index === active;

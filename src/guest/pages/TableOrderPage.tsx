@@ -29,6 +29,15 @@ import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { OrderCard } from '../ui/OrderCard';
 import { AddButton } from '../ui/AddButton';
 import { CategoryNav } from '../ui/CategoryNav';
+import { DishFilterChips } from '../ui/DishFilterChips';
+import {
+  NO_FILTER,
+  anyFilter,
+  chipsWorthShowing,
+  passes,
+  toggle,
+  type DishFilter,
+} from '../lib/dishFilter';
 import { MenuSheet } from '../ui/MenuSheet';
 import { PortionSheet } from '../ui/PortionSheet';
 import { BOTTOM_SHEET } from '../ui/sheetStyle';
@@ -39,6 +48,9 @@ export function meta() {
 }
 
 const ORDERS_POLL_MS = 5000;
+// The sticky search box, and with the filter chips under it, is this tall; a section jump stops below it.
+const STICKY_HEIGHT = 72;
+const STICKY_HEIGHT_WITH_CHIPS = 124;
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
@@ -54,6 +66,7 @@ export function TableOrderPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<DishFilter>(NO_FILTER);
   const [activeSection, setActiveSection] = useState(0);
   const [customizing, setCustomizing] = useState<GuestMenuItem | null>(null);
   const wide = useWideScreen();
@@ -100,6 +113,11 @@ export function TableOrderPage() {
   }, [orders.error, qrToken]);
 
   const sectionCount = menu.data?.sections.length ?? 0;
+  const available = chipsWorthShowing(
+    (menu.data?.sections ?? []).flatMap((section) => section.items),
+  );
+  const stickyHeight =
+    anyFilter(available) || anyFilter(filter) ? STICKY_HEIGHT_WITH_CHIPS : STICKY_HEIGHT;
   useEffect(() => {
     // Light up the section being read.
     if (!sectionCount || typeof IntersectionObserver === 'undefined') return;
@@ -108,11 +126,12 @@ export function TableOrderPage() {
         const top = entries.find((e) => e.isIntersecting);
         if (top) setActiveSection(Number((top.target as HTMLElement).dataset.sectionIndex));
       },
-      { rootMargin: '-80px 0px -70% 0px' },
+      // The band that counts as "being read" starts under the sticky header.
+      { rootMargin: `-${stickyHeight + 8}px 0px -70% 0px` },
     );
     document.querySelectorAll('[data-section-index]').forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [sectionCount]);
+  }, [sectionCount, stickyHeight]);
 
   const place = useMutation({
     mutationFn: async () => {
@@ -192,11 +211,13 @@ export function TableOrderPage() {
 
   // A search shows every matching dish at once; without one the sections fold as before.
   const needle = query.trim().toLowerCase();
-  const matches = (item: GuestMenuItem) => !needle || item.name.toLowerCase().includes(needle);
+  const filtering = needle !== '' || anyFilter(filter);
+  const matches = (item: GuestMenuItem) =>
+    (!needle || item.name.toLowerCase().includes(needle)) && passes(item, filter);
   const visibleSections = new Set(
     data.sections.flatMap((section, index) => (section.items.some(matches) ? [index] : [])),
   );
-  const sectionOpen = (index: number) => wide || needle !== '' || openSections.has(index);
+  const sectionOpen = (index: number) => wide || filtering || openSections.has(index);
 
   return (
     <Box bg="canvas" style={{ minHeight: '100vh' }}>
@@ -265,6 +286,11 @@ export function TableOrderPage() {
               }}
             />
           </Box>
+          <DishFilterChips
+            filter={filter}
+            available={available}
+            onToggle={(key) => setFilter((f) => toggle(f, key))}
+          />
         </Box>
 
         <Box
@@ -280,7 +306,12 @@ export function TableOrderPage() {
           }
         >
           {wide ? (
-            <CategoryNav sections={data.sections} active={activeSection} onPick={jumpTo} />
+            <CategoryNav
+              sections={data.sections}
+              active={activeSection}
+              onPick={jumpTo}
+              top={stickyHeight + 6}
+            />
           ) : null}
 
           <Stack gap="lg" px={wide ? 'none' : 'md'} pt="sm" style={{ minWidth: 0 }}>
@@ -304,9 +335,11 @@ export function TableOrderPage() {
               </Stack>
             ) : null}
 
-            {needle && visibleSections.size === 0 ? (
+            {filtering && visibleSections.size === 0 ? (
               <Text color="secondary" align="center">
-                {`Nothing on the menu matches "${query.trim()}".`}
+                {needle
+                  ? `Nothing on the menu matches "${query.trim()}".`
+                  : 'No dishes match these filters.'}
               </Text>
             ) : null}
 
@@ -318,7 +351,7 @@ export function TableOrderPage() {
                     id={`menu-section-${index}`}
                     data-section-index={index}
                     style={{
-                      scrollMarginTop: 72,
+                      scrollMarginTop: stickyHeight,
                       // Full-width bands between sections, out over the page's side padding.
                       ...(wide
                         ? {}
