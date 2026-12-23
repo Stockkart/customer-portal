@@ -30,3 +30,12 @@ export function passes(item: GuestMenuItem, filter: DishFilter): boolean {
   if (filter.bestseller && !item.bestseller) return false;
   return true;
 }
+
+/** The chips that would show at least one dish, so a tap never empties the menu. */
+export function chipsWorthShowing(items: GuestMenuItem[]): DishFilter {
+  return {
+    veg: items.some((i) => passes(i, { ...NO_FILTER, veg: true })),
+    nonVeg: items.some((i) => passes(i, { ...NO_FILTER, nonVeg: true })),
+    bestseller: items.some((i) => passes(i, { ...NO_FILTER, bestseller: true })),
+  };
+}

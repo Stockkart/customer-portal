@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GuestMenuItem } from '../types/guest';
-import { passes, toggle, type DishFilter } from './dishFilter';
+import { chipsWorthShowing, passes, toggle, type DishFilter } from './dishFilter';
 
 const off: DishFilter = { veg: false, nonVeg: false, bestseller: false };
 
@@ -72,5 +72,28 @@ describe('toggle', () => {
     const best = toggle(off, 'bestseller');
 
     expect(toggle(best, 'veg')).toEqual({ veg: true, nonVeg: false, bestseller: true });
+  });
+});
+
+describe('chipsWorthShowing', () => {
+  it('offers nothing while no dish is marked', () => {
+    expect(chipsWorthShowing([dish(), dish()])).toEqual({
+      veg: false,
+      nonVeg: false,
+      bestseller: false,
+    });
+  });
+
+  it('offers only the chips that have a dish behind them', () => {
+    expect(chipsWorthShowing([dish({ foodType: 'VEG' }), dish({ bestseller: true })])).toEqual({
+      veg: true,
+      nonVeg: false,
+      bestseller: true,
+    });
+    expect(chipsWorthShowing([dish({ foodType: 'EGG' })])).toEqual({
+      veg: false,
+      nonVeg: true,
+      bestseller: false,
+    });
   });
 });

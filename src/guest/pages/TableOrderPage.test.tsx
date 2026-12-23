@@ -405,14 +405,54 @@ describe('TableOrderPage', () => {
     it('saysSoWhenNothingMatchesTheFilters', async () => {
       api.menu.mockResolvedValue({
         ...marked,
-        sections: [{ title: 'Snacks', items: [marked.sections[0].items[3]] }],
+        sections: [{ title: 'Snacks', items: marked.sections[0].items.slice(0, 2) }],
       });
       renderPage();
       await screen.findByText('Brew Co');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Veg' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Non-veg' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Bestseller' }));
 
       expect(screen.getByText('No dishes match these filters.')).toBeTruthy();
+    });
+
+    it('noChipsWhileNoDishIsMarked', async () => {
+      api.menu.mockResolvedValue(menu);
+      renderPage();
+      await screen.findByText('Brew Co');
+
+      expect(screen.queryByRole('group', { name: 'Filter dishes' })).toBeNull();
+    });
+
+    it('onlyChipsWithADishBehindThemShow', async () => {
+      api.menu.mockResolvedValue({
+        ...marked,
+        sections: [{ title: 'Snacks', items: [marked.sections[0].items[1]] }],
+      });
+      renderPage();
+      await screen.findByText('Brew Co');
+
+      expect(screen.getByRole('button', { name: 'Non-veg' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Veg' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Bestseller' })).toBeNull();
+    });
+
+    it('aSectionJumpStopsBelowTheTallerHeaderWhenChipsShow', async () => {
+      api.menu.mockResolvedValue(marked);
+      const { container } = renderPage();
+      await screen.findByText('Brew Co');
+
+      const section = container.querySelector('#menu-section-0') as HTMLElement;
+      expect(section.style.scrollMarginTop).toBe('124px');
+    });
+
+    it('aSectionJumpKeepsTheShortOffsetWithoutChips', async () => {
+      api.menu.mockResolvedValue(menu);
+      const { container } = renderPage();
+      await screen.findByText('Brew Co');
+
+      const section = container.querySelector('#menu-section-0') as HTMLElement;
+      expect(section.style.scrollMarginTop).toBe('72px');
     });
 
     it('aSectionThatIsFoldedOpensWhenAFilterIsOn', async () => {
