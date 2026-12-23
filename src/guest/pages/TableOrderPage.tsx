@@ -113,6 +113,11 @@ export function TableOrderPage() {
   }, [orders.error, qrToken]);
 
   const sectionCount = menu.data?.sections.length ?? 0;
+  const available = chipsWorthShowing(
+    (menu.data?.sections ?? []).flatMap((section) => section.items),
+  );
+  const stickyHeight =
+    anyFilter(available) || anyFilter(filter) ? STICKY_HEIGHT_WITH_CHIPS : STICKY_HEIGHT;
   useEffect(() => {
     // Light up the section being read.
     if (!sectionCount || typeof IntersectionObserver === 'undefined') return;
@@ -121,11 +126,12 @@ export function TableOrderPage() {
         const top = entries.find((e) => e.isIntersecting);
         if (top) setActiveSection(Number((top.target as HTMLElement).dataset.sectionIndex));
       },
-      { rootMargin: '-80px 0px -70% 0px' },
+      // The band that counts as "being read" starts under the sticky header.
+      { rootMargin: `-${stickyHeight + 8}px 0px -70% 0px` },
     );
     document.querySelectorAll('[data-section-index]').forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [sectionCount]);
+  }, [sectionCount, stickyHeight]);
 
   const place = useMutation({
     mutationFn: async () => {
@@ -212,9 +218,6 @@ export function TableOrderPage() {
     data.sections.flatMap((section, index) => (section.items.some(matches) ? [index] : [])),
   );
   const sectionOpen = (index: number) => wide || filtering || openSections.has(index);
-  const available = chipsWorthShowing(data.sections.flatMap((section) => section.items));
-  const chipsShown = anyFilter(available) || anyFilter(filter);
-  const stickyHeight = chipsShown ? STICKY_HEIGHT_WITH_CHIPS : STICKY_HEIGHT;
 
   return (
     <Box bg="canvas" style={{ minHeight: '100vh' }}>
