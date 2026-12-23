@@ -9,6 +9,13 @@ import type { GuestMenu, GuestOrder, GuestPlaceOrderInput } from '../types/guest
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
 const PUBLIC_BASE_URL = `${API_BASE_URL.replace(/\/api\/v1\/?$/, '')}/api/public/cafe`;
 
+/** A dish photo's address: the API sends it relative to its own origin, the page lives elsewhere. */
+export function guestPhotoSrc(photoUrl: string): string {
+  return /^https?:\/\//.test(photoUrl)
+    ? photoUrl
+    : `${API_BASE_URL.replace(/\/api\/v1\/?$/, '')}${photoUrl}`;
+}
+
 export class GuestApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);

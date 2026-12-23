@@ -1,8 +1,12 @@
-import { Badge, Inline, Stack, Text } from '@inventory-platform/ui-kit';
+import { useState } from 'react';
+import { Flame, Star } from 'lucide-react';
+import { Badge, Box, Button, Inline, Stack, Text } from '@inventory-platform/ui-kit';
+import { guestPhotoSrc } from '../api/cafe-guest.api';
 import { choicesOf } from '../lib/menuChoices';
 import { menuPrice } from '../lib/guestView';
 import type { GuestMenuItem } from '../types/guest';
 import { AddButton } from './AddButton';
+import { FoodTypeMark } from './FoodTypeMark';
 
 interface MenuItemCardProps {
   item: GuestMenuItem;
@@ -12,8 +16,19 @@ interface MenuItemCardProps {
   onCustomize: (item: GuestMenuItem) => void;
 }
 
-/** One dish row: name and prices, ADD on the right. Portions are picked in a sheet. */
+/** A description longer than this is clamped to two lines with a "more" button. */
+const LONG_DESCRIPTION = 90;
+const PHOTO = 118;
+/** How far ADD hangs over the photo's bottom edge. */
+const ADD_OVERLAP = 22;
+
+/**
+ * One dish row, like a food-delivery app: veg mark, name, Bestseller bar, price and a clamped
+ * description on the left; the photo on the right with ADD overlapping its bottom edge. A dish
+ * with no photo keeps ADD where it always was. Portions are picked in a sheet.
+ */
 export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCardProps) {
+  const [expanded, setExpanded] = useState(false);
   const choices = choicesOf(item);
   // Only a real choice (Half / Full) needs the sheet; a single portion adds straight away.
   const customizable = choices.length > 1;
@@ -21,9 +36,50 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
   const priceLine = choices[0].portion
     ? choices.map((c) => `${c.portion} ${menuPrice(c.price)}`).join(' · ')
     : menuPrice(choices[0].price);
+  const description = item.description?.trim() ?? '';
+  const longDescription = description.length > LONG_DESCRIPTION;
+
+  const add = item.soldOut ? (
+    <Badge variant="neutral">Sold out</Badge>
+  ) : customizable ? (
+    <AddButton
+      customizable
+      label={item.name}
+      quantity={quantity}
+      onAdd={() => onCustomize(item)}
+      onRemove={() => onCustomize(item)}
+    />
+  ) : (
+    <AddButton
+      label={choices[0].label}
+      quantity={quantity}
+      onAdd={() => onChange(choices[0].ref, 1)}
+      onRemove={() => onChange(choices[0].ref, -1)}
+    />
+  );
+
   return (
-    <Inline align="center" gap="md" style={{ padding: '20px 0', opacity: item.soldOut ? 0.5 : 1 }}>
+    <Inline align="start" gap="md" style={{ padding: '20px 0', opacity: item.soldOut ? 0.5 : 1 }}>
       <Stack gap="xs" flex="1" style={{ minWidth: 0 }}>
+        <Inline align="center" gap="sm">
+          <FoodTypeMark foodType={item.foodType} />
+          {item.spicy ? (
+            <Inline align="center" gap="xs" style={{ color: 'var(--guest-red)' }}>
+              <Flame size={14} aria-hidden="true" />
+              <Text variant="micro" style={{ color: 'inherit' }}>
+                Spicy
+              </Text>
+            </Inline>
+          ) : null}
+        </Inline>
+        {item.bestseller ? (
+          <Inline align="center" gap="xs" style={{ color: '#b45309' }}>
+            <Star size={13} fill="currentColor" aria-hidden="true" />
+            <Text variant="micro" weight="semibold" style={{ color: 'inherit' }}>
+              Bestseller
+            </Text>
+          </Inline>
+        ) : null}
         <Text
           className="guest-title"
           weight="medium"
@@ -34,24 +90,53 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
         <Text weight="medium" style={{ fontSize: '0.9375rem', color: 'var(--guest-dish)' }}>
           {priceLine}
         </Text>
+        {description ? (
+          <Box>
+            <Text
+              color="muted"
+              style={{
+                fontSize: '0.875rem',
+                lineHeight: 1.4,
+                ...(expanded
+                  ? {}
+                  : {
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical' as const,
+                      overflow: 'hidden',
+                    }),
+              }}
+            >
+              {description}
+            </Text>
+            {longDescription ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((open) => !open)}
+                style={{ padding: 0, minHeight: 0, color: 'var(--guest-red)' }}
+              >
+                {expanded ? 'less' : 'more'}
+              </Button>
+            ) : null}
+          </Box>
+        ) : null}
       </Stack>
-      {item.soldOut ? (
-        <Badge variant="neutral">Sold out</Badge>
-      ) : customizable ? (
-        <AddButton
-          customizable
-          label={item.name}
-          quantity={quantity}
-          onAdd={() => onCustomize(item)}
-          onRemove={() => onCustomize(item)}
-        />
+      {item.photoUrl ? (
+        <Stack align="center" flexShrink={0} style={{ width: PHOTO }}>
+          <img
+            src={guestPhotoSrc(item.photoUrl)}
+            alt={item.name}
+            loading="lazy"
+            width={PHOTO}
+            height={PHOTO}
+            style={{ width: PHOTO, height: PHOTO, objectFit: 'cover', borderRadius: 12 }}
+          />
+          <Box style={{ marginTop: -ADD_OVERLAP }}>{add}</Box>
+        </Stack>
       ) : (
-        <AddButton
-          label={choices[0].label}
-          quantity={quantity}
-          onAdd={() => onChange(choices[0].ref, 1)}
-          onRemove={() => onChange(choices[0].ref, -1)}
-        />
+        <Box style={{ alignSelf: 'center' }}>{add}</Box>
       )}
     </Inline>
   );

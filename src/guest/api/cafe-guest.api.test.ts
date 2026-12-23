@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
-import { cafeGuestApi } from './cafe-guest.api';
+import { cafeGuestApi, guestPhotoSrc } from './cafe-guest.api';
 
 describe('cafeGuestApi.orders', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -16,5 +16,17 @@ describe('cafeGuestApi.orders', () => {
     expect(first?.headers).toEqual({ 'X-Group-Secret': 'secret-1' });
     expect(first?.params._).toBeTypeOf('number');
     expect(second?.params._).not.toBe(first?.params._);
+  });
+});
+
+describe('guestPhotoSrc', () => {
+  it('puts the API origin in front of a relative photo address', () => {
+    expect(guestPhotoSrc('/api/public/cafe/t/tok/photos/dish-a.jpg')).toBe(
+      'http://localhost:8080/api/public/cafe/t/tok/photos/dish-a.jpg',
+    );
+  });
+
+  it('leaves a full address alone', () => {
+    expect(guestPhotoSrc('https://cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
   });
 });
