@@ -326,4 +326,107 @@ describe('TableOrderPage', () => {
     renderPage();
     expect(await screen.findByText(/not taking orders/)).toBeTruthy();
   });
+
+  describe('filters', () => {
+    const marked: GuestMenu = {
+      ...menu,
+      sections: [
+        {
+          title: 'Snacks',
+          items: [
+            {
+              sellableRef: 'menu:aloo',
+              name: 'Aloo Tikki',
+              price: 50,
+              portions: null,
+              soldOut: false,
+              foodType: 'VEG',
+              bestseller: true,
+            },
+            {
+              sellableRef: 'menu:chilli',
+              name: 'Chilli Chicken',
+              price: 150,
+              portions: null,
+              soldOut: false,
+              foodType: 'NON_VEG',
+            },
+            {
+              sellableRef: 'menu:omelette',
+              name: 'Omelette',
+              price: 60,
+              portions: null,
+              soldOut: false,
+              foodType: 'EGG',
+            },
+            { sellableRef: 'menu:tea', name: 'Tea', price: 20, portions: null, soldOut: false },
+          ],
+        },
+      ],
+    };
+
+    it('vegFilterHidesNonVegAndUnmarked', async () => {
+      api.menu.mockResolvedValue(marked);
+      renderPage();
+      await screen.findByText('Brew Co');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Veg' }));
+
+      expect(screen.getByText('Aloo Tikki')).toBeTruthy();
+      expect(screen.queryByText('Chilli Chicken')).toBeNull();
+      expect(screen.queryByText('Omelette')).toBeNull();
+      expect(screen.queryByText('Tea')).toBeNull();
+    });
+
+    it('nonVegShowsEggToo', async () => {
+      api.menu.mockResolvedValue(marked);
+      renderPage();
+      await screen.findByText('Brew Co');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Non-veg' }));
+
+      expect(screen.getByText('Chilli Chicken')).toBeTruthy();
+      expect(screen.getByText('Omelette')).toBeTruthy();
+      expect(screen.queryByText('Aloo Tikki')).toBeNull();
+    });
+
+    it('filtersAndSearchCombine', async () => {
+      api.menu.mockResolvedValue(marked);
+      renderPage();
+      await screen.findByText('Brew Co');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Non-veg' }));
+      fireEvent.change(screen.getByLabelText('Search the menu'), { target: { value: 'omel' } });
+
+      expect(screen.getByText('Omelette')).toBeTruthy();
+      expect(screen.queryByText('Chilli Chicken')).toBeNull();
+    });
+
+    it('saysSoWhenNothingMatchesTheFilters', async () => {
+      api.menu.mockResolvedValue({
+        ...marked,
+        sections: [{ title: 'Snacks', items: [marked.sections[0].items[3]] }],
+      });
+      renderPage();
+      await screen.findByText('Brew Co');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Veg' }));
+
+      expect(screen.getByText('No dishes match these filters.')).toBeTruthy();
+    });
+
+    it('aSectionThatIsFoldedOpensWhenAFilterIsOn', async () => {
+      api.menu.mockResolvedValue({
+        ...menu,
+        sections: [menu.sections[0], { title: 'Snacks', items: [marked.sections[0].items[0]] }],
+      });
+      renderPage();
+      await screen.findByText('Brew Co');
+      expect(screen.queryByText('Aloo Tikki')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Bestseller' }));
+
+      expect(screen.getByText('Aloo Tikki')).toBeTruthy();
+    });
+  });
 });

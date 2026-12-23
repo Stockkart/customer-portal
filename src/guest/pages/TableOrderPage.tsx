@@ -29,6 +29,8 @@ import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { OrderCard } from '../ui/OrderCard';
 import { AddButton } from '../ui/AddButton';
 import { CategoryNav } from '../ui/CategoryNav';
+import { DishFilterChips } from '../ui/DishFilterChips';
+import { NO_FILTER, anyFilter, passes, toggle, type DishFilter } from '../lib/dishFilter';
 import { MenuSheet } from '../ui/MenuSheet';
 import { PortionSheet } from '../ui/PortionSheet';
 import { BOTTOM_SHEET } from '../ui/sheetStyle';
@@ -54,6 +56,7 @@ export function TableOrderPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<DishFilter>(NO_FILTER);
   const [activeSection, setActiveSection] = useState(0);
   const [customizing, setCustomizing] = useState<GuestMenuItem | null>(null);
   const wide = useWideScreen();
@@ -192,11 +195,13 @@ export function TableOrderPage() {
 
   // A search shows every matching dish at once; without one the sections fold as before.
   const needle = query.trim().toLowerCase();
-  const matches = (item: GuestMenuItem) => !needle || item.name.toLowerCase().includes(needle);
+  const filtering = needle !== '' || anyFilter(filter);
+  const matches = (item: GuestMenuItem) =>
+    (!needle || item.name.toLowerCase().includes(needle)) && passes(item, filter);
   const visibleSections = new Set(
     data.sections.flatMap((section, index) => (section.items.some(matches) ? [index] : [])),
   );
-  const sectionOpen = (index: number) => wide || needle !== '' || openSections.has(index);
+  const sectionOpen = (index: number) => wide || filtering || openSections.has(index);
 
   return (
     <Box bg="canvas" style={{ minHeight: '100vh' }}>
@@ -265,6 +270,7 @@ export function TableOrderPage() {
               }}
             />
           </Box>
+          <DishFilterChips filter={filter} onToggle={(key) => setFilter((f) => toggle(f, key))} />
         </Box>
 
         <Box
@@ -304,9 +310,11 @@ export function TableOrderPage() {
               </Stack>
             ) : null}
 
-            {needle && visibleSections.size === 0 ? (
+            {filtering && visibleSections.size === 0 ? (
               <Text color="secondary" align="center">
-                {`Nothing on the menu matches "${query.trim()}".`}
+                {needle
+                  ? `Nothing on the menu matches "${query.trim()}".`
+                  : 'No dishes match these filters.'}
               </Text>
             ) : null}
 
