@@ -47,16 +47,39 @@ describe('MenuItemCard', () => {
   it('longDescriptionExpandsWithMore', () => {
     show({ ...chips, description: 'Thin potato slices fried crisp and salted. '.repeat(5) });
 
-    fireEvent.click(screen.getByRole('button', { name: 'more' }));
+    fireEvent.click(screen.getByRole('button', { name: /^more/ }));
 
-    expect(screen.getByRole('button', { name: 'less' })).toBeTruthy();
+    const less = screen.getByRole('button', { name: /^less/ });
+    expect(less.getAttribute('aria-expanded')).toBe('true');
+    expect(less.getAttribute('aria-label')).toContain('Potato Chips');
+  });
+
+  it('aDescriptionThatNeedsTwoLinesOnASmallPhoneStillOffersMore', () => {
+    show({ ...chips, description: 'Crisp slices tossed in house masala, with mint chutney' });
+
+    expect(screen.getByRole('button', { name: /^more/ })).toBeTruthy();
+  });
+
+  it('aBrokenPhotoFallsBackToTheNoPhotoLayout', () => {
+    show({ ...chips, photoUrl: '/api/public/cafe/t/tok/photos/dish-a.jpg' });
+
+    fireEvent.error(screen.getByRole('img', { name: 'Potato Chips' }));
+
+    expect(screen.queryByRole('img', { name: 'Potato Chips' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add one Potato Chips' })).toBeTruthy();
+  });
+
+  it('aPhotoAddressFromAnotherHostIsNotLoaded', () => {
+    show({ ...chips, photoUrl: 'https://tracker.example.com/a.jpg' });
+
+    expect(screen.queryByRole('img', { name: 'Potato Chips' })).toBeNull();
   });
 
   it('aShortDescriptionHasNoMoreButton', () => {
     show({ ...chips, description: 'Crispy and salted' });
 
     expect(screen.getByText('Crispy and salted')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'more' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^more/ })).toBeNull();
   });
 
   it('photoHasTheDishNameAsAlt', () => {

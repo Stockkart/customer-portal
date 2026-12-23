@@ -17,7 +17,8 @@ interface MenuItemCardProps {
 }
 
 /** A description longer than this is clamped to two lines with a "more" button. */
-const LONG_DESCRIPTION = 90;
+// Two lines hold about 45 characters beside a photo on a 320px phone; below that nothing is clipped.
+const LONG_DESCRIPTION = 40;
 const PHOTO = 118;
 /** How far ADD hangs over the photo's bottom edge. */
 const ADD_OVERLAP = 22;
@@ -29,6 +30,7 @@ const ADD_OVERLAP = 22;
  */
 export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const choices = choicesOf(item);
   // Only a real choice (Half / Full) needs the sheet; a single portion adds straight away.
   const customizable = choices.length > 1;
@@ -38,6 +40,7 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
     : menuPrice(choices[0].price);
   const description = item.description?.trim() ?? '';
   const longDescription = description.length > LONG_DESCRIPTION;
+  const photoSrc = item.photoUrl && !photoFailed ? guestPhotoSrc(item.photoUrl) : null;
 
   const add = item.soldOut ? (
     <Badge variant="neutral">Sold out</Badge>
@@ -61,17 +64,19 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
   return (
     <Inline align="start" gap="md" style={{ padding: '20px 0', opacity: item.soldOut ? 0.5 : 1 }}>
       <Stack gap="xs" flex="1" style={{ minWidth: 0 }}>
-        <Inline align="center" gap="sm">
-          <FoodTypeMark foodType={item.foodType} />
-          {item.spicy ? (
-            <Inline align="center" gap="xs" style={{ color: 'var(--guest-red)' }}>
-              <Flame size={14} aria-hidden="true" />
-              <Text variant="micro" style={{ color: 'inherit' }}>
-                Spicy
-              </Text>
-            </Inline>
-          ) : null}
-        </Inline>
+        {item.foodType || item.spicy ? (
+          <Inline align="center" gap="sm">
+            <FoodTypeMark foodType={item.foodType} />
+            {item.spicy ? (
+              <Inline align="center" gap="xs" style={{ color: 'var(--guest-red)' }}>
+                <Flame size={14} aria-hidden="true" />
+                <Text variant="micro" style={{ color: 'inherit' }}>
+                  Spicy
+                </Text>
+              </Inline>
+            ) : null}
+          </Inline>
+        ) : null}
         {item.bestseller ? (
           <Inline align="center" gap="xs" style={{ color: '#b45309' }}>
             <Star size={13} fill="currentColor" aria-hidden="true" />
@@ -83,7 +88,12 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
         <Text
           className="guest-title"
           weight="medium"
-          style={{ fontSize: '1.0625rem', lineHeight: 1.35, color: 'var(--guest-dish)' }}
+          style={{
+            fontSize: '1.0625rem',
+            lineHeight: 1.35,
+            color: 'var(--guest-dish)',
+            overflowWrap: 'anywhere',
+          }}
         >
           {item.name}
         </Text>
@@ -97,6 +107,7 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
               style={{
                 fontSize: '0.875rem',
                 lineHeight: 1.4,
+                overflowWrap: 'anywhere',
                 ...(expanded
                   ? {}
                   : {
@@ -114,8 +125,9 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
                 variant="ghost"
                 size="sm"
                 aria-expanded={expanded}
+                aria-label={`${expanded ? 'less' : 'more'} about ${item.name}`}
                 onClick={() => setExpanded((open) => !open)}
-                style={{ padding: 0, minHeight: 0, color: 'var(--guest-red)' }}
+                style={{ padding: '6px 0', minHeight: 32, color: 'var(--guest-red)' }}
               >
                 {expanded ? 'less' : 'more'}
               </Button>
@@ -123,10 +135,11 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
           </Box>
         ) : null}
       </Stack>
-      {item.photoUrl ? (
+      {photoSrc ? (
         <Stack align="center" flexShrink={0} style={{ width: PHOTO }}>
           <img
-            src={guestPhotoSrc(item.photoUrl)}
+            src={photoSrc}
+            onError={() => setPhotoFailed(true)}
             alt={item.name}
             loading="lazy"
             width={PHOTO}

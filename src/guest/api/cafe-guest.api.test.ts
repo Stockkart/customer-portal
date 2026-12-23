@@ -26,7 +26,20 @@ describe('guestPhotoSrc', () => {
     );
   });
 
-  it('leaves a full address alone', () => {
-    expect(guestPhotoSrc('https://cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
+  it('accepts a full address on the API origin', () => {
+    expect(guestPhotoSrc('http://localhost:8080/api/public/cafe/t/t/photos/a.jpg')).toBe(
+      'http://localhost:8080/api/public/cafe/t/t/photos/a.jpg',
+    );
+  });
+
+  it.each([
+    'https://tracker.example.com/a.jpg',
+    '//evil.example.com/a.jpg',
+    'javascript:alert(1)',
+    'data:image/svg+xml,<svg/>',
+    'photos/a.jpg',
+    '',
+  ])('refuses %s', (value) => {
+    expect(guestPhotoSrc(value)).toBeNull();
   });
 });
