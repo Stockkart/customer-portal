@@ -133,7 +133,9 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
             height={PHOTO}
             style={{ width: PHOTO, height: PHOTO, objectFit: 'cover', borderRadius: 12 }}
           />
-          <Box style={{ marginTop: -ADD_OVERLAP }}>{add}</Box>
+          <Box bg="canvas" style={{ marginTop: -ADD_OVERLAP, borderRadius: 10 }}>
+            {add}
+          </Box>
         </Stack>
       ) : (
         <Box style={{ alignSelf: 'center' }}>{add}</Box>
