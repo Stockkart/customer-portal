@@ -20,9 +20,13 @@ There is no sign-in. Money is never computed here: every amount comes from the A
 
 One page, built like the StockKart shop app on a phone (`AppShell` and the cafe Sell screen):
 
-- **Sidebar** (`MenuSidebar`): search, filters and every menu section with its dish count. A fixed
-  column on a wide screen, a drawer behind the menu button at 768px and below.
-- **Menu tab**: dish tiles by section (`MenuItemCard`); tap a tile to add it.
+- **Sidebar** (`MenuSidebar`): search, bestsellers and every menu section with its dish count. A
+  fixed column on a wide screen. At 768px and below it is a drawer: the floating Menu pill or a
+  swipe from the left edge opens it, the backdrop or a swipe left closes it (`useSidebarSwipe`,
+  copied from the shop app's shell).
+- **Menu tab**: All / Veg / Non-veg and dish tiles by section (`MenuItemCard`). Tap a tile to open the
+  dish (`DishSheet`: photo, description, portions, extras); its + adds a plain dish straight away.
+  A photo shows only when the menu's `photoUrl` has one and it loads.
 - **Order tab** (`OrderTab`): what is picked, name and phone, Place order, and the orders already
   placed with their status. Each line's amount is the API's quote for that line; there is no cart
   total before the order is placed because the API has no endpoint for one.
@@ -32,7 +36,7 @@ Page styles are the `guest-*` classes in `app/styles.css`, on the ui-kit tokens 
 ## Dish extras
 
 A dish with `extraGroupIds` (groups listed once in the menu's `extraGroups`) or more than one portion
-opens a sheet (`DishSheet`; portions alone keep `PortionSheet`). The choices ride in the line's ref
+is always added from its sheet (`DishSheet`). The choices ride in the line's ref
 (`menu:<id>@<portion>~<group>=<option>~...`, sorted by group then option in plain code-unit order,
 `menuRef` in `src/guest/lib/menuChoices.ts`, same rule as the API's `MenuChoices`). The "Add item ₹X"
 total is the API's `POST /api/public/cafe/t/{qrToken}/quote` answer, asked 250 ms after the guest stops

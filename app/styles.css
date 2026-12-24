@@ -106,21 +106,27 @@
 }
 
 /* Filters */
-.guest-filters {
-  padding: 0.6rem 0 0.25rem;
+.guest-food-filter.guest-food-filter {
+  display: flex;
+  margin-top: 0.6rem;
 }
-.guest-filters .guest-filter[aria-pressed='true'] {
+.guest-food-filter button {
+  flex: 1;
+}
+.guest-filter.guest-filter {
+  margin-top: 0.6rem;
+}
+.guest-filter.guest-filter[aria-pressed='true'] {
   background: var(--sk-color-accent-soft);
   border-color: var(--sk-color-highlight);
   color: var(--sk-color-accent-text);
   font-weight: 600;
 }
-.guest-filters-rail .guest-filter {
-  padding: 0 0.6rem;
+.guest-rail .guest-filter {
   border-color: var(--sk-sidebar-line);
   color: var(--sk-sidebar-text-muted);
 }
-.guest-filters-rail .guest-filter[aria-pressed='true'] {
+.guest-rail .guest-filter[aria-pressed='true'] {
   background: var(--sk-sidebar-active-bg);
   border-color: var(--sk-sidebar-highlight);
   color: var(--sk-sidebar-text-strong);
@@ -130,9 +136,18 @@
 .guest-header {
   gap: 0.75rem;
 }
-.guest-menu-button.guest-menu-button {
-  width: 2.75rem;
-  height: 2.75rem;
+/* Opens the section drawer on a phone. White on the dark theme, dark on the light one. */
+.guest-menu-pill.guest-menu-pill {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 100;
+  min-height: 3rem;
+  border-radius: var(--sk-radius-full);
+  background: var(--sk-color-bg-inverse);
+  color: var(--sk-color-text-inverse);
+  box-shadow: var(--sk-shadow-lg);
+  font-weight: 600;
 }
 .guest-main {
   width: 100%;
@@ -162,18 +177,29 @@
 }
 
 @media (max-width: 768px) {
-  /* The floating menu button sits in the header's left end. */
-  .guest-header.guest-header {
-    padding: 0 0.75rem 0 4rem;
+  /* Beside a photo the veg mark goes above the name, so a long word still fits on a small tile. */
+  .guest-tile-name.guest-tile-name:has(.guest-tile-photo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px;
+    grid-template-rows: auto 1fr;
+    gap: 0.25rem 0.4rem;
   }
-  [class*='mobileMenuFloating'] {
-    top: 10px;
-    left: 10px;
+  .guest-tile-name > * {
+    grid-column: 1;
+  }
+  .guest-tile-name > .guest-tile-photo {
+    grid-area: 1 / 2 / span 2;
+  }
+  /* Room to scroll the last dishes clear of the Menu pill. */
+  .guest-main .guest-catalog {
+    padding-bottom: 5rem;
   }
 }
 @media (min-width: 769px) {
-  .guest-tabs > * {
+  .guest-tabs > *,
+  .guest-food-filter.guest-food-filter {
     flex: 0 1 22rem;
+    max-width: 22rem;
   }
 }
 
@@ -224,6 +250,7 @@
   }
 }
 .guest-tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -252,10 +279,23 @@
   white-space: normal;
 }
 .guest-tile-photo {
-  width: 100%;
-  height: 6.5rem;
+  flex: none;
+  width: 56px;
+  height: 56px;
   object-fit: cover;
-  border-radius: var(--sk-radius-sm);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-color-bg-muted);
+}
+.guest-sheet-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-color-bg-muted);
+}
+.guest-sheet-note {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 .guest-tile-name {
   display: flex;
@@ -270,11 +310,6 @@
   min-width: 0;
   font-size: 0.875rem;
   overflow-wrap: anywhere;
-}
-.guest-tile-plus {
-  flex: none;
-  margin-top: 0.1rem;
-  color: var(--sk-color-accent-text);
 }
 .guest-tile-details {
   display: flex;
@@ -302,30 +337,37 @@
   color: var(--sk-color-text-secondary);
   overflow-wrap: anywhere;
 }
-.guest-tile .guest-tile-clamp {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-}
+/* Leaves the corner to the + button. */
 .guest-tile-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  align-content: center;
   gap: 0 0.4rem;
+  min-height: 2rem;
   margin-top: auto;
+  padding-right: 2.5rem;
 }
 .guest-tile .guest-tile-price {
   font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
 }
-.guest-tile .guest-tile-more {
-  align-self: flex-start;
-  padding: 0 0.65rem;
-  color: var(--sk-color-accent-text);
-}
 .guest-tile-foot {
   padding: 0 0.65rem 0.65rem;
+}
+
+.guest-tile-foot:has(.guest-add) {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0;
+}
+.guest-add button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.35rem;
+  color: var(--sk-color-accent-text);
 }
 
 /* The Sell screen's − quantity + stepper, at touch size. */

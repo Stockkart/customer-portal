@@ -11,7 +11,6 @@ import {
 import { Menu, Search } from 'lucide-react';
 import type { DishFilter } from '../lib/dishFilter';
 import type { GuestMenu } from '../types/guest';
-import { DishFilterChips } from './DishFilterChips';
 import { toneClass } from '../lib/guestView';
 
 interface MenuSidebarProps {
@@ -25,12 +24,12 @@ interface MenuSidebarProps {
   onQuery: (query: string) => void;
   filter: DishFilter;
   available: DishFilter;
-  onToggleFilter: (key: keyof DishFilter) => void;
+  onToggleBestseller: () => void;
   /** Set on a phone, where the sidebar is a drawer. */
   onClose?: () => void;
 }
 
-/** The whole menu at a glance, in the shop app's sidebar: search, filters and every section. */
+/** The whole menu at a glance, in the shop app's sidebar: search, bestsellers and every section. */
 export function MenuSidebar({
   menu,
   counts,
@@ -40,7 +39,7 @@ export function MenuSidebar({
   onQuery,
   filter,
   available,
-  onToggleFilter,
+  onToggleBestseller,
   onClose,
 }: MenuSidebarProps) {
   return (
@@ -78,7 +77,17 @@ export function MenuSidebar({
             onChange={(e) => onQuery(e.target.value)}
           />
         </Box>
-        <DishFilterChips onRail filter={filter} available={available} onToggle={onToggleFilter} />
+        {available.bestseller || filter.bestseller ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="guest-filter"
+            aria-pressed={filter.bestseller}
+            onClick={onToggleBestseller}
+          >
+            Bestseller
+          </Button>
+        ) : null}
       </Box>
       <Box as="nav" aria-label="Menu sections" className={`${shellChrome.sidebarNav} guest-nav`}>
         {menu.sections.map((section, index) =>

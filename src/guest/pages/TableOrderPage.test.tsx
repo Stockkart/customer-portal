@@ -87,12 +87,17 @@ function renderPage(path = '/t/tok1') {
 }
 
 const openOrderTab = () => fireEvent.click(screen.getByRole('button', { name: /^Order · / }));
-const openSidebar = () =>
-  fireEvent.click(screen.getByRole('button', { name: 'See all menu sections' }));
-const filterBy = (name: string) => {
-  const group = screen.getByRole('group', { name: 'Filter dishes', hidden: true });
-  fireEvent.click(within(group).getByRole('button', { name, hidden: true }));
+const openSidebar = () => fireEvent.click(screen.getByRole('button', { name: 'Menu sections' }));
+const swipe = (target: Element, from: number, to: number) => {
+  fireEvent.touchStart(target, { touches: [{ clientX: from, clientY: 300 }] });
+  fireEvent.touchEnd(target, { changedTouches: [{ clientX: to, clientY: 300 }] });
 };
+const filterBy = (name: string) =>
+  fireEvent.click(
+    within(screen.getByRole('group', { name: 'Filter dishes' })).getByRole('button', { name }),
+  );
+const onlyBestsellers = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Bestseller', hidden: true }));
 
 describe('TableOrderPage', () => {
   beforeEach(() => {
@@ -273,13 +278,11 @@ describe('TableOrderPage', () => {
 
       openSidebar();
       expect(rail.className).not.toContain('guest-rail-closed');
-      expect(screen.queryByRole('button', { name: 'See all menu sections' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Menu sections' })).toBeNull();
 
       fireEvent.keyDown(document, { key: 'Escape' });
       expect(rail.className).toContain('guest-rail-closed');
-      expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'See all menu sections' }),
-      );
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menu sections' }));
     });
 
     it('lists the sections with their dish counts, and jumps to the one picked', async () => {
@@ -297,7 +300,42 @@ describe('TableOrderPage', () => {
           .getByRole('button', { name: /Snacks/ })
           .getAttribute('aria-current'),
       ).toBe('true');
-      expect(screen.getByRole('button', { name: 'See all menu sections' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Menu sections' })).toBeTruthy();
+    });
+
+    it('swipes open from the left edge and closed with a swipe left on it', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      const rail = document.querySelector('.guest-rail') as HTMLElement;
+
+      swipe(document.body, 200, 320);
+      expect(rail.className).toContain('guest-rail-closed');
+      swipe(document.body, 5, 120);
+      expect(rail.className).not.toContain('guest-rail-closed');
+      swipe(rail, 200, 60);
+      expect(rail.className).toContain('guest-rail-closed');
+    });
+
+    it('closes with a tap on the backdrop', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openSidebar();
+      fireEvent.click(document.querySelector('[data-sk-sidebar][aria-hidden]') as HTMLElement);
+      expect(screen.getByRole('button', { name: 'Menu sections' })).toBeTruthy();
+    });
+
+    it('keeps the Menu pill off an open dish and the Order tab', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      fireEvent.click(screen.getByRole('button', { name: 'View Latte' }));
+      expect(screen.queryByRole('button', { name: 'Menu sections' })).toBeNull();
+      swipe(document.body, 5, 120);
+      expect(document.querySelector('.guest-rail-closed')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+      expect(screen.getByRole('button', { name: 'Menu sections' })).toBeTruthy();
+      openOrderTab();
+      expect(screen.queryByRole('button', { name: 'Menu sections' })).toBeNull();
     });
 
     it('brings the guest back from the Order tab to the section picked', async () => {
@@ -306,7 +344,7 @@ describe('TableOrderPage', () => {
       openOrderTab();
       expect(screen.queryByText('Samosa')).toBeNull();
 
-      openSidebar();
+      swipe(document.body, 5, 120);
       fireEvent.click(screen.getByRole('button', { name: /^Snacks/ }));
 
       expect(screen.getByText('Samosa')).toBeTruthy();
@@ -349,7 +387,7 @@ describe('TableOrderPage', () => {
     });
   });
 
-  it('opens a portion chooser for a dish with more than one portion', async () => {
+  it('picks the portion of a dish in its sheet', async () => {
     api.menu.mockResolvedValue({
       ...menu,
       sections: [
@@ -374,9 +412,27 @@ describe('TableOrderPage', () => {
     await screen.findByText('Half ₹130 · Full ₹210');
     expect(screen.getByText('2 portions')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add Malai Chaap' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add one Malai Chaap · Full' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Full/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Add item/ }));
     expect(screen.getByLabelText('Malai Chaap quantity').textContent).toBe('1');
+    openOrderTab();
+    expect(screen.getByText('Malai Chaap · Full')).toBeTruthy();
+  });
+
+  it("shows a dish's description only once the dish is opened", async () => {
+    const [coffee] = menu.sections;
+    api.menu.mockResolvedValue({
+      ...menu,
+      sections: [
+        { ...coffee, items: [{ ...coffee.items[0], description: 'Two shots, steamed milk' }] },
+      ],
+    });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Brew Co' });
+    expect(screen.queryByText('Two shots, steamed milk')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'View Latte' }));
+    expect(screen.getByText('Two shots, steamed milk')).toBeTruthy();
   });
 
   describe('extras', () => {
@@ -636,7 +692,7 @@ describe('TableOrderPage', () => {
       await screen.findByRole('heading', { name: 'Brew Co' });
 
       filterBy('Non-veg');
-      filterBy('Bestseller');
+      onlyBestsellers();
 
       expect(screen.getByText('No dishes match these filters.')).toBeTruthy();
     });
@@ -646,7 +702,7 @@ describe('TableOrderPage', () => {
       renderPage();
       await screen.findByRole('heading', { name: 'Brew Co' });
 
-      expect(screen.queryByRole('group', { name: 'Filter dishes', hidden: true })).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Filter dishes' })).toBeNull();
     });
 
     it('onlyChipsWithADishBehindThemShow', async () => {
@@ -659,21 +715,33 @@ describe('TableOrderPage', () => {
 
       expect(screen.getByRole('button', { name: 'Non-veg' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Veg' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Bestseller' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Bestseller', hidden: true })).toBeNull();
     });
 
-    it('aFilterThatIsOnShowsOverTheMenuAndCanBeTakenOffThere', async () => {
+    it('theFilterStaysOnAcrossTabsAndAllTurnsItOff', async () => {
       api.menu.mockResolvedValue(marked);
       renderPage();
       await screen.findByRole('heading', { name: 'Brew Co' });
-      expect(screen.queryByRole('group', { name: 'Filters that are on' })).toBeNull();
 
       filterBy('Veg');
-      const on = screen.getByRole('group', { name: 'Filters that are on' });
-      expect(on.textContent).toBe('Veg ×');
+      openOrderTab();
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+      expect(screen.queryByText('Chilli Chicken')).toBeNull();
 
-      fireEvent.click(within(on).getByRole('button'));
+      filterBy('All');
       expect(screen.getByText('Chilli Chicken')).toBeTruthy();
+    });
+
+    it('bestsellersOnlyShowsOverTheMenuAndCanBeTakenOffThere', async () => {
+      api.menu.mockResolvedValue(marked);
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+
+      onlyBestsellers();
+      expect(screen.queryByText('Tea')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show more than bestsellers' }));
+      expect(screen.getByText('Tea')).toBeTruthy();
     });
   });
 });

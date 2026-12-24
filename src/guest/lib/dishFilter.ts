@@ -1,6 +1,6 @@
 import type { GuestMenuItem } from '../types/guest';
 
-/** The chips above the menu. Veg and Non-veg exclude each other; Bestseller combines with either. */
+/** The menu's filters. Veg and Non-veg exclude each other; Bestseller combines with either. */
 export interface DishFilter {
   veg: boolean;
   nonVeg: boolean;
@@ -11,13 +11,6 @@ export const NO_FILTER: DishFilter = { veg: false, nonVeg: false, bestseller: fa
 
 export function anyFilter(filter: DishFilter): boolean {
   return filter.veg || filter.nonVeg || filter.bestseller;
-}
-
-export function toggle(filter: DishFilter, key: keyof DishFilter): DishFilter {
-  const next = { ...filter, [key]: !filter[key] };
-  if (next.veg && key === 'veg') next.nonVeg = false;
-  if (next.nonVeg && key === 'nonVeg') next.veg = false;
-  return next;
 }
 
 /**
@@ -31,8 +24,8 @@ export function passes(item: GuestMenuItem, filter: DishFilter): boolean {
   return true;
 }
 
-/** The chips that would show at least one dish, so a tap never empties the menu. */
-export function chipsWorthShowing(items: GuestMenuItem[]): DishFilter {
+/** The filters that would show at least one dish, so a tap never empties the menu. */
+export function filtersWorthShowing(items: GuestMenuItem[]): DishFilter {
   return {
     veg: items.some((i) => passes(i, { ...NO_FILTER, veg: true })),
     nonVeg: items.some((i) => passes(i, { ...NO_FILTER, nonVeg: true })),
