@@ -373,6 +373,51 @@ describe('TableOrderPage', () => {
       expect(screen.getByLabelText('Farmhouse Pizza quantity').textContent).toBe('1');
     });
 
+    it('minusOnADishWithExtrasOpensTheReview', async () => {
+      api.menu.mockResolvedValue(pizzaMenu);
+      api.quote.mockResolvedValue({
+        name: 'Farmhouse Pizza',
+        unitPrice: 250,
+        lineTotal: 250,
+        extras: [],
+      });
+      renderPage();
+      await screen.findByText('Farmhouse Pizza');
+      fireEvent.click(screen.getByRole('button', { name: 'Add Farmhouse Pizza' }));
+      fireEvent.click(screen.getByRole('radio', { name: /Thin crust/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add item/ }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Change Farmhouse Pizza' }));
+
+      expect(screen.getByText('Your order')).toBeTruthy();
+      expect(screen.queryByText('Choose your crust')).toBeNull();
+    });
+
+    it('aRequiredGroupWithTooFewOptionsLeftShowsNoAdd', async () => {
+      // Even if an older API does not mark it, a dish that cannot be completed shows Sold out.
+      api.menu.mockResolvedValue({
+        ...pizzaMenu,
+        extraGroups: [
+          {
+            id: 'crust',
+            name: 'Choose your crust',
+            required: true,
+            min: 2,
+            max: 2,
+            options: [
+              { id: 'thin', name: 'Thin crust', price: 0, foodType: null, available: true },
+              { id: 'pan', name: 'Pan crust', price: 0, foodType: null, available: false },
+            ],
+          },
+        ],
+      });
+      renderPage();
+      await screen.findByText('Farmhouse Pizza');
+
+      expect(screen.getByText('Sold out')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /Add Farmhouse Pizza/ })).toBeNull();
+    });
+
     it('cartLineAndOrderCardListExtras', async () => {
       window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
       api.menu.mockResolvedValue(pizzaMenu);

@@ -54,6 +54,11 @@ export function groupsOf(item: GuestMenuItem, menu: GuestMenu): GuestExtraGroup[
   return (item.extraGroupIds ?? []).flatMap((id) => all.filter((g) => g.id === id));
 }
 
+/** A required group with fewer available options than it needs: the dish cannot be ordered. */
+export function cannotBeCompleted(item: GuestMenuItem, menu: GuestMenu): boolean {
+  return groupsOf(item, menu).some((g) => g.options.filter((o) => o.available).length < g.min);
+}
+
 /** What a cart line shows: the dish (and portion), with the chosen extras listed under it. */
 export function describeLine(menu: GuestMenu, ref: string): { label: string; extras: string[] } {
   const at = ref.indexOf('@');

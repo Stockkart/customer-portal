@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@inventory-platform/ui-kit';
 import { GuestApiError } from '../api/cafe-guest.api';
@@ -194,5 +194,42 @@ describe('DishSheet', () => {
     fireEvent.click(addButton());
 
     expect(onAdd).toHaveBeenCalledWith('menu:pizza@half~crust=thin~top=olives~top=paneer', 2);
+  });
+
+  it.each([
+    ['B then A', ['pan', 'thin']],
+    ['A then B', ['thin', 'pan']],
+  ])('aSlowQuoteForAnOldChoiceNeverShows (%s)', async (_, order) => {
+    const pending: Record<string, (q: GuestQuote) => void> = {};
+    api.quote.mockImplementation(
+      (_token: string, ref: string) =>
+        new Promise<GuestQuote>((resolve) => {
+          pending[ref.split('=')[1]] = resolve;
+        }),
+    );
+    show();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Thin crust/ }));
+    await waitFor(() => expect(pending.thin).toBeDefined());
+    fireEvent.click(screen.getByRole('radio', { name: /Pan crust/ }));
+    await waitFor(() => expect(pending.pan).toBeDefined());
+
+    const totals: Record<string, number> = { thin: 111, pan: 222 };
+    for (const id of order) {
+      await act(async () => pending[id](quote(totals[id])));
+      expect(addButton()).not.toHaveTextContent('₹111');
+    }
+    await waitFor(() => expect(addButton()).toHaveTextContent('Add item ₹222'));
+  });
+
+  it('aPickedOptionStaysShownAfterSeeLess', () => {
+    show();
+
+    fireEvent.click(screen.getByRole('button', { name: '+2 more' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Chicken/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'see less' }));
+
+    expect(screen.getByRole('checkbox', { name: /Chicken/ })).toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: /Jalapeno/ })).toBeNull();
   });
 });

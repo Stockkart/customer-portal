@@ -22,7 +22,7 @@ import {
   saveGuestProfile,
   saveSessionSecret,
 } from '../lib/guestStorage';
-import { describeLine, groupsOf } from '../lib/menuChoices';
+import { cannotBeCompleted, describeLine, groupsOf } from '../lib/menuChoices';
 import type { GuestMenu, GuestMenuItem } from '../types/guest';
 import { MenuItemCard } from '../ui/MenuItemCard';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
@@ -412,7 +412,9 @@ export function TableOrderPage() {
                             }
                           >
                             <MenuItemCard
-                              item={item}
+                              item={
+                                cannotBeCompleted(item, data) ? { ...item, soldOut: true } : item
+                              }
                               cart={cart}
                               onChange={setQuantity}
                               onCustomize={setCustomizing}
