@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { Menu, Search } from 'lucide-react';
+import { useSidebarSwipe } from '@inventory-platform/shell';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   AppShell,
   Box,
+  Button,
   CenteredLoader,
-  IconButton,
   Inline,
   Input,
   SegmentedControl,
@@ -30,16 +31,14 @@ import { MenuSidebar } from '../ui/MenuSidebar';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { OrderCard } from '../ui/OrderCard';
 import { OrderTab } from '../ui/OrderTab';
-import { DishFilterChips } from '../ui/DishFilterChips';
+import { FoodFilter } from '../ui/FoodFilter';
 import {
   NO_FILTER,
   anyFilter,
-  chipsWorthShowing,
+  filtersWorthShowing,
   passes,
-  toggle,
   type DishFilter,
 } from '../lib/dishFilter';
-import { PortionSheet } from '../ui/PortionSheet';
 import { DishSheet } from '../ui/DishSheet';
 import { toneClass } from '../lib/guestView';
 import { useWideScreen } from '../lib/useWideScreen';
@@ -65,12 +64,12 @@ export function TableOrderPage() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<'menu' | 'order'>('menu');
-  // Phone drawer. Null until first used, so the menu button takes focus only after a close.
+  // Phone drawer. Null until first used, so the Menu pill takes focus only after a close.
   const [drawerOpen, setDrawerOpen] = useState<boolean | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<DishFilter>(NO_FILTER);
   const [activeSection, setActiveSection] = useState(0);
-  const [customizing, setCustomizing] = useState<GuestMenuItem | null>(null);
+  const [openDish, setOpenDish] = useState<GuestMenuItem | null>(null);
   const wide = useWideScreen();
   // Scroll after the Menu tab has rendered: the sidebar can be used from the Order tab too.
   const [scrollTarget, setScrollTarget] = useState<number | null>(null);
@@ -87,6 +86,15 @@ export function TableOrderPage() {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [drawerOpen]);
+  // The shop app's drawer gesture: swipe in from the left edge to open, left on the drawer to close.
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  useSidebarSwipe({
+    enabled: !wide && !openDish,
+    open: drawerOpen === true,
+    onOpen: openDrawer,
+    onClose: closeDrawer,
+  });
   // One key per order attempt: a retry after a lost response sends the same key, so it cannot double-order.
   const attemptKey = useRef<string | null>(null);
 
@@ -114,7 +122,7 @@ export function TableOrderPage() {
   }, [orders.error, qrToken]);
 
   const sections = menu.data?.sections ?? [];
-  const available = chipsWorthShowing(sections.flatMap((section) => section.items));
+  const available = filtersWorthShowing(sections.flatMap((section) => section.items));
   const needle = query.trim().toLowerCase();
   const matches = (item: GuestMenuItem) =>
     (!needle || item.name.toLowerCase().includes(needle)) && passes(item, filter);
@@ -199,7 +207,6 @@ export function TableOrderPage() {
     attemptKey.current = null;
     setCart((c) => ({ ...c, [ref]: Math.max(0, Math.min(20, (c[ref] ?? 0) + delta)) }));
   };
-  const customizingGroups = customizing ? groupsOf(customizing, data) : [];
   const jumpTo = (index: number) => {
     setTab('menu');
     setActiveSection(index);
@@ -210,26 +217,14 @@ export function TableOrderPage() {
     setTab(next);
     window.scrollTo(0, 0);
   };
-  const toggleFilter = (key: keyof DishFilter) => setFilter((f) => toggle(f, key));
+  const toggleBestseller = () => setFilter((f) => ({ ...f, bestseller: !f.bestseller }));
   const placed = orders.data ?? [];
 
   return (
     <>
       <AppShell
         mobileOpen={!wide && drawerOpen === true}
-        onMobileClose={() => setDrawerOpen(false)}
-        mobileMenuButton={
-          !wide && !drawerOpen ? (
-            <IconButton
-              autoFocus={drawerOpen === false}
-              label="See all menu sections"
-              className={`${shellChrome.mobileMenuFab} guest-menu-button`}
-              onClick={() => setDrawerOpen(true)}
-            >
-              <Menu size={20} aria-hidden="true" />
-            </IconButton>
-          ) : undefined
-        }
+        onMobileClose={closeDrawer}
         sidebar={
           <Box className={wide || drawerOpen ? 'guest-rail' : 'guest-rail guest-rail-closed'}>
             <MenuSidebar
@@ -244,11 +239,11 @@ export function TableOrderPage() {
               }}
               filter={filter}
               available={available}
-              onToggleFilter={(key) => {
-                toggleFilter(key);
+              onToggleBestseller={() => {
+                toggleBestseller();
                 setTab('menu');
               }}
-              onClose={!wide && drawerOpen ? () => setDrawerOpen(false) : undefined}
+              onClose={!wide && drawerOpen ? closeDrawer : undefined}
             />
           </Box>
         }
@@ -331,10 +326,20 @@ export function TableOrderPage() {
                   />
                 </Box>
               )}
-              {/* The filters live in the sidebar; a phone still shows the ones that are on. */}
-              {wide ? null : (
-                <DishFilterChips filter={filter} available={NO_FILTER} onToggle={toggleFilter} />
-              )}
+              <FoodFilter filter={filter} available={available} onChange={setFilter} />
+              {/* Bestseller lives in the sidebar; a phone still shows that it is on. */}
+              {!wide && filter.bestseller ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="guest-filter"
+                  aria-pressed
+                  aria-label="Show more than bestsellers"
+                  onClick={toggleBestseller}
+                >
+                  Bestseller ×
+                </Button>
+              ) : null}
               {counts.every((count) => count === 0) ? (
                 <Box padding="lg">
                   <Text color="secondary" align="center">
@@ -369,7 +374,7 @@ export function TableOrderPage() {
                           item={cannotBeCompleted(item, data) ? { ...item, soldOut: true } : item}
                           cart={cart}
                           onChange={setQuantity}
-                          onCustomize={setCustomizing}
+                          onOpen={setOpenDish}
                           onReview={() => openTab('order')}
                         />
                       ))}
@@ -382,26 +387,33 @@ export function TableOrderPage() {
         </Box>
       </AppShell>
 
-      {customizing && customizingGroups.length ? (
+      {/* The Order tab ends in Place order and a sheet in its Add button: the pill stays off both. */}
+      {!wide && !drawerOpen && !openDish && tab === 'menu' ? (
+        <Button
+          size="lg"
+          autoFocus={drawerOpen === false}
+          aria-label="Menu sections"
+          leftIcon={<Menu size={20} aria-hidden="true" />}
+          className="guest-menu-pill"
+          onClick={openDrawer}
+        >
+          Menu
+        </Button>
+      ) : null}
+
+      {openDish ? (
         <DishSheet
-          key={customizing.sellableRef}
+          key={openDish.sellableRef}
           qrToken={qrToken}
-          item={customizing}
-          groups={customizingGroups}
+          item={openDish}
+          groups={groupsOf(openDish, data)}
           onAdd={(ref, quantity) => {
             setQuantity(ref, quantity);
-            setCustomizing(null);
+            setOpenDish(null);
           }}
-          onClose={() => setCustomizing(null)}
+          onClose={() => setOpenDish(null)}
         />
-      ) : (
-        <PortionSheet
-          item={customizing}
-          cart={cart}
-          onChange={setQuantity}
-          onClose={() => setCustomizing(null)}
-        />
-      )}
+      ) : null}
     </>
   );
 }

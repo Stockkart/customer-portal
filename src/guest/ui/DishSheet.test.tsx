@@ -232,4 +232,38 @@ describe('DishSheet', () => {
     expect(screen.getByRole('checkbox', { name: /Chicken/ })).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: /Jalapeno/ })).toBeNull();
   });
+
+  it('showsThePhotoAndTheDescriptionUnderTheName', () => {
+    show({ ...pizza, photoUrl: '/api/public/cafe/t/tok/photos/dish-a.jpg' });
+
+    expect(screen.getByText('Onion, capsicum, tomato')).toBeTruthy();
+    const photo = screen.getByRole('img', { name: 'Farmhouse Pizza' }) as HTMLImageElement;
+    expect(photo.src).toContain('/photos/dish-a.jpg');
+
+    fireEvent.error(photo);
+    expect(screen.queryByRole('img', { name: 'Farmhouse Pizza' })).toBeNull();
+  });
+
+  it('aDishWithoutAPhotoHasNoImage', () => {
+    show();
+
+    expect(screen.queryByRole('img', { name: 'Farmhouse Pizza' })).toBeNull();
+  });
+
+  it('aPlainDishCanBeAddedStraightAway', async () => {
+    const { onAdd } = show({ ...pizza, extraGroupIds: null }, []);
+
+    await waitFor(() => expect(addButton()).toHaveTextContent('Add item ₹250'));
+    fireEvent.click(addButton());
+
+    expect(onAdd).toHaveBeenCalledWith('menu:pizza', 1);
+  });
+
+  it('aSoldOutDishCanBeReadButNotAdded', () => {
+    show({ ...pizza, soldOut: true, extraGroupIds: null }, []);
+
+    expect(screen.getByText('Onion, capsicum, tomato')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sold out' })).toBeDisabled();
+    expect(api.quote).not.toHaveBeenCalled();
+  });
 });

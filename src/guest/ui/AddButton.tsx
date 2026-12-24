@@ -6,38 +6,35 @@ interface AddButtonProps {
   quantity: number;
   onAdd: () => void;
   onRemove: () => void;
-  /** The dish has portions or extras: + and − open its chooser. */
+  /** The dish has portions or extras: + opens its sheet and − its lines on the Order tab. */
   customizable?: boolean;
 }
 
-/** "Add" for a dish not picked yet, then the Sell screen's − quantity + stepper. */
+/** A + for a dish not picked yet, then the Sell screen's − quantity + stepper. */
 export function AddButton({ label, quantity, onAdd, onRemove, customizable }: AddButtonProps) {
-  if (quantity === 0) {
-    return (
-      <Button size="lg" variant="outline" aria-label={`Add one ${label}`} onClick={onAdd}>
-        Add
-      </Button>
-    );
-  }
+  const picked = quantity > 0;
+  const addLabel = customizable
+    ? `Add ${picked ? 'more ' : ''}${label}`
+    : `${picked ? 'One more' : 'Add one'} ${label}`;
   return (
-    <Box className="guest-stepper">
-      <Button
-        size="lg"
-        variant="ghost"
-        aria-label={customizable ? `Change ${label}` : `Remove one ${label}`}
-        onClick={onRemove}
-      >
-        −
-      </Button>
-      <Text as="span" weight="semibold" aria-label={`${label} quantity`}>
-        {quantity}
-      </Text>
-      <Button
-        size="lg"
-        variant="ghost"
-        aria-label={customizable ? `Add more ${label}` : `One more ${label}`}
-        onClick={onAdd}
-      >
+    <Box className={picked ? 'guest-stepper' : 'guest-add'}>
+      {picked ? (
+        <>
+          <Button
+            size="lg"
+            variant="ghost"
+            aria-label={customizable ? `Change ${label}` : `Remove one ${label}`}
+            onClick={onRemove}
+          >
+            −
+          </Button>
+          <Text as="span" weight="semibold" aria-label={`${label} quantity`}>
+            {quantity}
+          </Text>
+        </>
+      ) : null}
+      {/* The same button before and after the first tap, so keyboard focus stays on it. */}
+      <Button size="lg" variant="ghost" aria-label={addLabel} onClick={onAdd}>
         +
       </Button>
     </Box>

@@ -157,7 +157,8 @@ function GroupCard({ group, picked, onPick, plus }: GroupCardProps) {
 }
 
 /**
- * Configure one dish: its size, then each extra group (radios for pick-1, checkboxes for "up to N").
+ * One dish opened from its tile: photo, description, then its size and each extra group (radios for
+ * pick-1, checkboxes for "up to N"). A sold-out dish can be read but not added.
  * The total on the Add button is the API's quote for exactly this line, never added up here.
  */
 export function DishSheet({ qrToken, item, groups, onAdd, onClose }: DishSheetProps) {
@@ -183,7 +184,7 @@ export function DishSheet({ qrToken, item, groups, onAdd, onClose }: DishSheetPr
   const quote = useQuery({
     queryKey: ['cafe-guest-quote', qrToken, settled],
     queryFn: () => cafeGuestApi.quote(qrToken, ref, quantity),
-    enabled: key !== '' && settled === key,
+    enabled: !item.soldOut && key !== '' && settled === key,
     retry: false,
   });
   // No number while the choice is settling, loading or failed: never a stale or home-made total.
@@ -217,11 +218,11 @@ export function DishSheet({ qrToken, item, groups, onAdd, onClose }: DishSheetPr
               src={photoSrc}
               onError={() => setPhotoFailed(true)}
               alt={item.name}
-              style={{ width: '100%', height: 200, objectFit: 'cover', borderRadius: 12 }}
+              className="guest-sheet-photo"
             />
           ) : null}
           {item.description?.trim() ? (
-            <Text color="muted" style={{ fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
+            <Text color="secondary" className="guest-sheet-note">
               {item.description.trim()}
             </Text>
           ) : null}
@@ -269,8 +270,17 @@ export function DishSheet({ qrToken, item, groups, onAdd, onClose }: DishSheetPr
               +
             </Button>
           </Inline>
-          <Button fullWidth size="lg" disabled={!complete} onClick={() => onAdd(ref, quantity)}>
-            {total === null ? 'Add item' : `Add item ${menuPrice(total)}`}
+          <Button
+            fullWidth
+            size="lg"
+            disabled={!complete || item.soldOut}
+            onClick={() => onAdd(ref, quantity)}
+          >
+            {item.soldOut
+              ? 'Sold out'
+              : total === null
+              ? 'Add item'
+              : `Add item ${menuPrice(total)}`}
           </Button>
         </Inline>
       </Modal.Footer>

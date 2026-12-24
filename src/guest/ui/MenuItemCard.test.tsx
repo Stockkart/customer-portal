@@ -16,15 +16,22 @@ const chips: GuestMenuItem = {
   soldOut: false,
 };
 
-function show(item: GuestMenuItem) {
+function show(item: GuestMenuItem, cart: Record<string, number> = {}) {
   const onChange = vi.fn();
-  const onCustomize = vi.fn();
+  const onOpen = vi.fn();
+  const onReview = vi.fn();
   render(
     <ThemeProvider>
-      <MenuItemCard item={item} cart={{}} onChange={onChange} onCustomize={onCustomize} />
+      <MenuItemCard
+        item={item}
+        cart={cart}
+        onChange={onChange}
+        onOpen={onOpen}
+        onReview={onReview}
+      />
     </ThemeProvider>,
   );
-  return { onChange, onCustomize };
+  return { onChange, onOpen, onReview };
 }
 
 describe('MenuItemCard', () => {
@@ -44,20 +51,31 @@ describe('MenuItemCard', () => {
     expect(screen.queryByText('Bestseller')).toBeNull();
   });
 
-  it('longDescriptionExpandsWithMore', () => {
-    show({ ...chips, description: 'Thin potato slices fried crisp and salted. '.repeat(5) });
+  it('theDescriptionIsNotOnTheTile', () => {
+    show({ ...chips, description: 'Crispy and salted' });
 
-    fireEvent.click(screen.getByRole('button', { name: /^more/ }));
-
-    const less = screen.getByRole('button', { name: /^less/ });
-    expect(less.getAttribute('aria-expanded')).toBe('true');
-    expect(less.getAttribute('aria-label')).toContain('Potato Chips');
+    expect(screen.queryByText('Crispy and salted')).toBeNull();
   });
 
-  it('aDescriptionThatFillsATileOnASmallPhoneOffersMore', () => {
-    show({ ...chips, description: 'Crisp slices tossed in house masala, with mint chutney' });
+  it('tappingTheTileOpensTheDishAndAddsNothing', () => {
+    const { onOpen, onChange } = show(chips);
 
-    expect(screen.getByRole('button', { name: /^more/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'View Potato Chips' }));
+
+    expect(onOpen).toHaveBeenCalledWith(chips);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('minusOnADishWithPortionsGoesToItsLines', () => {
+    const portions = [
+      { id: 'half', name: 'Half', price: 40 },
+      { id: 'full', name: 'Full', price: 60 },
+    ];
+    const { onReview } = show({ ...chips, price: null, portions }, { 'menu:chips@half': 1 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change Potato Chips' }));
+
+    expect(onReview).toHaveBeenCalled();
   });
 
   it('aBrokenPhotoFallsBackToTheNoPhotoLayout', () => {
@@ -73,13 +91,6 @@ describe('MenuItemCard', () => {
     show({ ...chips, photoUrl: 'https://tracker.example.com/a.jpg' });
 
     expect(screen.queryByRole('img', { name: 'Potato Chips' })).toBeNull();
-  });
-
-  it('aShortDescriptionHasNoMoreButton', () => {
-    show({ ...chips, description: 'Crispy and salted' });
-
-    expect(screen.getByText('Crispy and salted')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^more/ })).toBeNull();
   });
 
   it('photoHasTheDishNameAsAlt', () => {
@@ -133,18 +144,18 @@ describe('MenuItemCard', () => {
 
   it('soldOutDishShowsNoAdd', () => {
     // The API marks a dish sold out when a required extra group has too few options left.
-    const { onCustomize } = show({ ...chips, soldOut: true, extraGroupIds: ['crust'] });
+    const { onOpen } = show({ ...chips, soldOut: true, extraGroupIds: ['crust'] });
 
     expect(screen.getByText('Sold out')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Add/ })).toBeNull();
-    expect(onCustomize).not.toHaveBeenCalled();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it('aDishWithExtrasOpensItsChooser', () => {
-    const { onCustomize } = show({ ...chips, extraGroupIds: ['crust'] });
+    const { onOpen } = show({ ...chips, extraGroupIds: ['crust'] });
 
     expect(screen.getByText('Choose extras')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add Potato Chips' }));
-    expect(onCustomize).toHaveBeenCalled();
+    expect(onOpen).toHaveBeenCalled();
   });
 });

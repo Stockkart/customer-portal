@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GuestMenuItem } from '../types/guest';
-import { chipsWorthShowing, passes, toggle, type DishFilter } from './dishFilter';
+import { filtersWorthShowing, passes, type DishFilter } from './dishFilter';
 
 const off: DishFilter = { veg: false, nonVeg: false, bestseller: false };
 
@@ -52,32 +52,9 @@ describe('passes', () => {
   });
 });
 
-describe('toggle', () => {
-  it('turns a chip on and off', () => {
-    const on = toggle(off, 'bestseller');
-
-    expect(on.bestseller).toBe(true);
-    expect(toggle(on, 'bestseller').bestseller).toBe(false);
-  });
-
-  it('turning Non-veg on turns Veg off, and the reverse', () => {
-    const veg = toggle(off, 'veg');
-    const nonVeg = toggle(veg, 'nonVeg');
-
-    expect(nonVeg).toEqual({ veg: false, nonVeg: true, bestseller: false });
-    expect(toggle(nonVeg, 'veg')).toEqual({ veg: true, nonVeg: false, bestseller: false });
-  });
-
-  it('leaves Bestseller alone when Veg changes', () => {
-    const best = toggle(off, 'bestseller');
-
-    expect(toggle(best, 'veg')).toEqual({ veg: true, nonVeg: false, bestseller: true });
-  });
-});
-
-describe('chipsWorthShowing', () => {
+describe('filtersWorthShowing', () => {
   it('offers nothing while no dish is marked', () => {
-    expect(chipsWorthShowing([dish(), dish()])).toEqual({
+    expect(filtersWorthShowing([dish(), dish()])).toEqual({
       veg: false,
       nonVeg: false,
       bestseller: false,
@@ -85,12 +62,12 @@ describe('chipsWorthShowing', () => {
   });
 
   it('offers only the chips that have a dish behind them', () => {
-    expect(chipsWorthShowing([dish({ foodType: 'VEG' }), dish({ bestseller: true })])).toEqual({
+    expect(filtersWorthShowing([dish({ foodType: 'VEG' }), dish({ bestseller: true })])).toEqual({
       veg: true,
       nonVeg: false,
       bestseller: true,
     });
-    expect(chipsWorthShowing([dish({ foodType: 'EGG' })])).toEqual({
+    expect(filtersWorthShowing([dish({ foodType: 'EGG' })])).toEqual({
       veg: false,
       nonVeg: true,
       bestseller: false,
