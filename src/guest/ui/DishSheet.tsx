@@ -40,7 +40,7 @@ function caption(group: GuestExtraGroup): string {
 
 function OptionLabel({ option, plus }: { option: GuestExtraOption; plus: boolean }) {
   return (
-    <Box display="flex" justify="between" align="center" gap="sm" width="full">
+    <Box as="span" display="flex" justify="between" align="center" gap="sm" width="full">
       <Inline gap="xs" align="center">
         <FoodTypeMark foodType={option.foodType} />
         <Text as="span">{option.name}</Text>
@@ -69,8 +69,10 @@ function GroupCard({ group, picked, onPick, plus }: GroupCardProps) {
     ...group.options.filter((o) => o.available),
     ...group.options.filter((o) => !o.available),
   ];
-  const shown = expanded ? ordered : ordered.slice(0, SHOWN);
-  const hidden = ordered.length - SHOWN;
+  // A picked option stays in view when the list folds, so nothing chosen is out of sight.
+  const folded = ordered.filter((o, i) => i < SHOWN || picked.includes(o.id));
+  const shown = expanded ? ordered : folded;
+  const hidden = ordered.length - folded.length;
   const choosable = shown.filter((o) => o.available);
   const full = picked.length >= group.max;
   const titleId = `extra-group-${group.id}`;
@@ -139,7 +141,7 @@ function GroupCard({ group, picked, onPick, plus }: GroupCardProps) {
               <Text variant="caption">Sold out</Text>
             </Inline>
           ))}
-        {hidden > 0 ? (
+        {hidden > 0 || expanded ? (
           <Button
             variant="ghost"
             size="sm"
