@@ -31,6 +31,29 @@ export interface GuestMenuItem {
   /** Relative to the API origin (`/api/public/cafe/t/<token>/photos/<file>`). */
   photoUrl?: string | null;
   bestseller?: boolean;
+  /** Ids into `GuestMenu.extraGroups`, in the order to show them; absent when the dish has none. */
+  extraGroupIds?: string[] | null;
+}
+
+export interface GuestExtraOption {
+  /** Frozen; rides in the ref (`~<group id>=<option id>`). */
+  id: string;
+  name: string;
+  /** Added to the dish's price by the API; shown, never summed here. */
+  price: number;
+  foodType: 'VEG' | 'EGG' | 'NON_VEG' | null;
+  /** False when switched off: shown greyed and cannot be picked. */
+  available: boolean;
+}
+
+/** A set of choices shared by many dishes ("Choose your crust", "Add toppings"). */
+export interface GuestExtraGroup {
+  id: string;
+  name: string;
+  required: boolean;
+  min: number;
+  max: number;
+  options: GuestExtraOption[];
 }
 
 export interface GuestMenuSection {
@@ -46,6 +69,21 @@ export interface GuestMenu {
   upiId: string | null;
   upiQrImageUrl: string | null;
   sections: GuestMenuSection[];
+  /** Each group the dishes use, once. Absent from an older API. */
+  extraGroups?: GuestExtraGroup[] | null;
+}
+
+export interface GuestLineExtra {
+  name: string;
+  price: number;
+}
+
+/** The API's price for one configured dish; the sheet shows `lineTotal` as is. */
+export interface GuestQuote {
+  name: string;
+  unitPrice: number;
+  lineTotal: number;
+  extras: GuestLineExtra[];
 }
 
 export interface GuestOrderLine {
@@ -55,6 +93,8 @@ export interface GuestOrderLine {
   /** The server's line total; the page never multiplies. */
   lineTotal: number;
   note: string | null;
+  /** Chosen extras, names to list under the dish; their price is already in `unitPrice`. */
+  extras?: GuestLineExtra[] | null;
 }
 
 /** A guest's own order. Amounts are the server's; the page never adds prices up. */

@@ -12,8 +12,10 @@ interface MenuItemCardProps {
   item: GuestMenuItem;
   cart: Record<string, number>;
   onChange: (ref: string, delta: number) => void;
-  /** Open the portion chooser for a dish with portions. */
+  /** Open the chooser for a dish with portions or extras. */
   onCustomize: (item: GuestMenuItem) => void;
+  /** − on a dish with extras: its lines are changed in the order review. */
+  onReview?: () => void;
 }
 
 /** A description longer than this is clamped to two lines with a "more" button. */
@@ -28,13 +30,17 @@ const ADD_OVERLAP = 22;
  * description on the left; the photo on the right with ADD overlapping its bottom edge. A dish
  * with no photo keeps ADD where it always was. Portions are picked in a sheet.
  */
-export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCardProps) {
+export function MenuItemCard({ item, cart, onChange, onCustomize, onReview }: MenuItemCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
   const choices = choicesOf(item);
-  // Only a real choice (Half / Full) needs the sheet; a single portion adds straight away.
-  const customizable = choices.length > 1;
-  const quantity = choices.reduce((sum, c) => sum + (cart[c.ref] ?? 0), 0);
+  const hasExtras = Boolean(item.extraGroupIds?.length);
+  // Only a real choice (Half / Full, or extras) needs a sheet; a single portion adds straight away.
+  const customizable = choices.length > 1 || hasExtras;
+  // Every line of this dish: plain, any portion, any extras.
+  const quantity = Object.entries(cart)
+    .filter(([ref]) => ref === item.sellableRef || ref.startsWith(`${item.sellableRef}@`))
+    .reduce((sum, [, q]) => sum + q, 0);
   const priceLine = choices[0].portion
     ? choices.map((c) => `${c.portion} ${menuPrice(c.price)}`).join(' · ')
     : menuPrice(choices[0].price);
@@ -50,7 +56,7 @@ export function MenuItemCard({ item, cart, onChange, onCustomize }: MenuItemCard
       label={item.name}
       quantity={quantity}
       onAdd={() => onCustomize(item)}
-      onRemove={() => onCustomize(item)}
+      onRemove={() => (hasExtras && onReview ? onReview() : onCustomize(item))}
     />
   ) : (
     <AddButton

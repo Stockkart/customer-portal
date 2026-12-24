@@ -77,9 +77,16 @@ export function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderC
           </Stack>
         </Inline>
         {order.lines.map((line, index) => (
-          <Text key={index} variant="caption">
-            {line.quantity} × {line.name} · {rupees(line.lineTotal)}
-          </Text>
+          <Stack key={index} gap="none">
+            <Text variant="caption">
+              {line.quantity} × {line.name} · {rupees(line.lineTotal)}
+            </Text>
+            {line.extras?.length ? (
+              <Text variant="micro" color="muted">
+                {line.extras.map((e) => e.name).join(', ')}
+              </Text>
+            ) : null}
+          </Stack>
         ))}
         <Text>Total {rupees(order.amount)}</Text>
         {order.paid > 0 ? <Text variant="caption">Paid {rupees(order.paid)}</Text> : null}

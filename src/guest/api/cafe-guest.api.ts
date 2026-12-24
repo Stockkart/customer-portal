@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { ApiResponse } from '@inventory-platform/contracts';
-import type { GuestMenu, GuestOrder, GuestPlaceOrderInput } from '../types/guest';
+import type { GuestMenu, GuestOrder, GuestPlaceOrderInput, GuestQuote } from '../types/guest';
 
 /**
  * The guest page has no login, so it must not use the shared `apiClient`: that adds a bearer token
@@ -49,6 +49,15 @@ const headers = (secret: string | null, idempotencyKey?: string) => ({
 export const cafeGuestApi = {
   menu: (qrToken: string): Promise<GuestMenu> =>
     call(axios.get(`${PUBLIC_BASE_URL}/t/${encodeURIComponent(qrToken)}/menu`)),
+
+  /** The API prices one configured line, so the page never adds or multiplies prices. */
+  quote: (qrToken: string, sellableRef: string, quantity: number): Promise<GuestQuote> =>
+    call(
+      axios.post(`${PUBLIC_BASE_URL}/t/${encodeURIComponent(qrToken)}/quote`, {
+        sellableRef,
+        quantity,
+      }),
+    ),
 
   /** The first order opens the table session; its response carries the session secret. */
   firstOrder: (

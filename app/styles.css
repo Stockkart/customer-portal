@@ -44,6 +44,25 @@
   text-transform: uppercase;
 }
 
+/* Extra choices in the dish sheet: one full-width, touch-size row per option. */
+.guest-choices {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.guest-choices > label,
+.guest-choice {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+}
+
+.guest-choices > label > span,
+.guest-choice > span {
+  flex: 1;
+}
+
 *,
 *::before,
 *::after {

@@ -19,6 +19,23 @@ describe('cafeGuestApi.orders', () => {
   });
 });
 
+describe('cafeGuestApi.quote', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('asksTheApiToPriceOneLine', async () => {
+    const answer = { name: 'Pizza', unitPrice: 290, lineTotal: 580, extras: [] };
+    const post = vi
+      .spyOn(axios, 'post')
+      .mockResolvedValue({ data: { success: true, data: answer } });
+
+    expect(await cafeGuestApi.quote('t k', 'menu:pizza@~crust=thin', 2)).toEqual(answer);
+    expect(post).toHaveBeenCalledWith('http://localhost:8080/api/public/cafe/t/t%20k/quote', {
+      sellableRef: 'menu:pizza@~crust=thin',
+      quantity: 2,
+    });
+  });
+});
+
 describe('guestPhotoSrc', () => {
   it('puts the API origin in front of a relative photo address', () => {
     expect(guestPhotoSrc('/api/public/cafe/t/tok/photos/dish-a.jpg')).toBe(
