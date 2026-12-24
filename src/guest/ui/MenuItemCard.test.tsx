@@ -130,4 +130,21 @@ describe('MenuItemCard', () => {
     expect(screen.getByText('Sold out')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Non-veg' })).toBeTruthy();
   });
+
+  it('soldOutDishShowsNoAdd', () => {
+    // The API marks a dish sold out when a required extra group has too few options left.
+    const { onCustomize } = show({ ...chips, soldOut: true, extraGroupIds: ['crust'] });
+
+    expect(screen.getByText('Sold out')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Add/ })).toBeNull();
+    expect(onCustomize).not.toHaveBeenCalled();
+  });
+
+  it('aDishWithExtrasIsCustomisable', () => {
+    const { onCustomize } = show({ ...chips, extraGroupIds: ['crust'] });
+
+    expect(screen.getByText('customisable')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Potato Chips' }));
+    expect(onCustomize).toHaveBeenCalled();
+  });
 });

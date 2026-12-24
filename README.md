@@ -16,6 +16,15 @@ TanStack Query and Vitest. It talks only to the API's public endpoints (`/api/pu
 
 There is no sign-in. Money is never computed here: every amount comes from the API.
 
+## Dish extras
+
+A dish with `extraGroupIds` (groups listed once in the menu's `extraGroups`) or more than one portion
+opens a sheet (`DishSheet`; portions alone keep `PortionSheet`). The choices ride in the line's ref
+(`menu:<id>@<portion>~<group>=<option>~...`, sorted by group then option in plain code-unit order,
+`menuRef` in `src/guest/lib/menuChoices.ts`, same rule as the API's `MenuChoices`). The "Add item ₹X"
+total is the API's `POST /api/public/cafe/t/{qrToken}/quote` answer, asked 250 ms after the guest stops
+changing the choice; while it loads or if it fails the button shows no number and still adds.
+
 ## Environment variables
 
 | Variable         | Purpose                                                                        |

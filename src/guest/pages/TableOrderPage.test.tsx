@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   reorder: vi.fn(),
   orders: vi.fn(),
   paidClaim: vi.fn(),
+  quote: vi.fn(),
 }));
 
 vi.mock('../api/cafe-guest.api', async (importOriginal) => ({
@@ -306,6 +307,112 @@ describe('TableOrderPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add one Malai Chaap · Full' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.getByLabelText('Malai Chaap quantity').textContent).toBe('1');
+  });
+
+  describe('extras', () => {
+    const pizzaMenu: GuestMenu = {
+      ...menu,
+      sections: [
+        {
+          title: 'Pizza',
+          items: [
+            {
+              sellableRef: 'menu:pizza',
+              name: 'Farmhouse Pizza',
+              price: 250,
+              portions: null,
+              soldOut: false,
+              extraGroupIds: ['crust', 'top'],
+            },
+          ],
+        },
+      ],
+      extraGroups: [
+        {
+          id: 'crust',
+          name: 'Choose your crust',
+          required: true,
+          min: 1,
+          max: 1,
+          options: [{ id: 'thin', name: 'Thin crust', price: 0, foodType: null, available: true }],
+        },
+        {
+          id: 'top',
+          name: 'Add toppings',
+          required: false,
+          min: 0,
+          max: 3,
+          options: [{ id: 'paneer', name: 'Paneer', price: 40, foodType: 'VEG', available: true }],
+        },
+      ],
+    };
+
+    it('dishWithGroupsOpensTheSheet', async () => {
+      api.menu.mockResolvedValue(pizzaMenu);
+      api.quote.mockResolvedValue({
+        name: 'Farmhouse Pizza',
+        unitPrice: 290,
+        lineTotal: 290,
+        extras: [],
+      });
+      renderPage();
+      await screen.findByText('Farmhouse Pizza');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add Farmhouse Pizza' }));
+
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      expect(screen.getByText('Choose your crust')).toBeTruthy();
+      fireEvent.click(screen.getByRole('radio', { name: /Thin crust/ }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /Paneer/ }));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /^Add item/ })).toHaveTextContent('₹290'),
+      );
+      fireEvent.click(screen.getByRole('button', { name: /^Add item/ }));
+
+      expect(screen.queryByText('Choose your crust')).toBeNull();
+      expect(screen.getByLabelText('Farmhouse Pizza quantity').textContent).toBe('1');
+    });
+
+    it('cartLineAndOrderCardListExtras', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+      api.menu.mockResolvedValue(pizzaMenu);
+      api.quote.mockResolvedValue({
+        name: 'Farmhouse Pizza',
+        unitPrice: 290,
+        lineTotal: 290,
+        extras: [],
+      });
+      api.orders.mockResolvedValue([
+        order({
+          lines: [
+            {
+              name: 'Farmhouse Pizza',
+              quantity: 1,
+              unitPrice: 290,
+              lineTotal: 290,
+              note: null,
+              extras: [
+                { name: 'Thin crust', price: 0 },
+                { name: 'Paneer', price: 40 },
+              ],
+            },
+          ],
+        }),
+      ]);
+      renderPage();
+      const card = await screen.findByRole('article', { name: 'Order 12' });
+      expect(within(card).getByText('Thin crust, Paneer')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add Farmhouse Pizza' }));
+      fireEvent.click(screen.getByRole('radio', { name: /Thin crust/ }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /Paneer/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add item/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+
+      const review = screen.getByRole('dialog');
+      expect(within(review).getByText('Farmhouse Pizza')).toBeTruthy();
+      expect(within(review).getByText('Thin crust, Paneer')).toBeTruthy();
+    });
   });
 
   it('switches between light and dark from the header', async () => {

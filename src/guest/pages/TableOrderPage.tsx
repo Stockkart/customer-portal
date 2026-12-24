@@ -22,7 +22,7 @@ import {
   saveGuestProfile,
   saveSessionSecret,
 } from '../lib/guestStorage';
-import { labelsByRef } from '../lib/menuChoices';
+import { describeLine, groupsOf } from '../lib/menuChoices';
 import type { GuestMenu, GuestMenuItem } from '../types/guest';
 import { MenuItemCard } from '../ui/MenuItemCard';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
@@ -40,6 +40,7 @@ import {
 } from '../lib/dishFilter';
 import { MenuSheet } from '../ui/MenuSheet';
 import { PortionSheet } from '../ui/PortionSheet';
+import { DishSheet } from '../ui/DishSheet';
 import { BOTTOM_SHEET } from '../ui/sheetStyle';
 import { useWideScreen } from '../lib/useWideScreen';
 
@@ -200,7 +201,8 @@ export function TableOrderPage() {
     setCart((c) => ({ ...c, [ref]: Math.max(0, Math.min(20, (c[ref] ?? 0) + delta)) }));
   };
 
-  const labels = labelsByRef(data);
+  const lineOf = (ref: string) => describeLine(data, ref);
+  const customizingGroups = customizing ? groupsOf(customizing, data) : [];
   const picks = Object.entries(cart).filter(([, quantity]) => quantity > 0);
   const jumpTo = (index: number) => {
     setActiveSection(index);
@@ -414,6 +416,7 @@ export function TableOrderPage() {
                               cart={cart}
                               onChange={setQuantity}
                               onCustomize={setCustomizing}
+                              onReview={() => setReviewing(true)}
                             />
                           </Box>
                         ))}
@@ -483,12 +486,26 @@ export function TableOrderPage() {
         />
       )}
 
-      <PortionSheet
-        item={customizing}
-        cart={cart}
-        onChange={setQuantity}
-        onClose={() => setCustomizing(null)}
-      />
+      {customizing && customizingGroups.length ? (
+        <DishSheet
+          key={customizing.sellableRef}
+          qrToken={qrToken}
+          item={customizing}
+          groups={customizingGroups}
+          onAdd={(ref, quantity) => {
+            setQuantity(ref, quantity);
+            setCustomizing(null);
+          }}
+          onClose={() => setCustomizing(null)}
+        />
+      ) : (
+        <PortionSheet
+          item={customizing}
+          cart={cart}
+          onChange={setQuantity}
+          onClose={() => setCustomizing(null)}
+        />
+      )}
 
       <Modal
         open={reviewing}
@@ -501,11 +518,16 @@ export function TableOrderPage() {
           <Stack gap="md">
             {picks.map(([ref, quantity]) => (
               <Inline key={ref} justify="between" gap="sm">
-                <Text weight="semibold" style={{ flex: 1 }}>
-                  {labels[ref] ?? ref}
-                </Text>
+                <Stack gap="none" style={{ flex: 1 }}>
+                  <Text weight="semibold">{lineOf(ref).label}</Text>
+                  {lineOf(ref).extras.length ? (
+                    <Text variant="caption" color="muted">
+                      {lineOf(ref).extras.join(', ')}
+                    </Text>
+                  ) : null}
+                </Stack>
                 <AddButton
-                  label={labels[ref] ?? ref}
+                  label={lineOf(ref).label}
                   quantity={quantity}
                   onAdd={() => setQuantity(ref, 1)}
                   onRemove={() => setQuantity(ref, -1)}
