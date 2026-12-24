@@ -50,7 +50,7 @@ export function PortionSheet({ item, cart, onChange, onClose }: PortionSheetProp
         </Stack>
       </Modal.Body>
       <Modal.Footer>
-        <Button fullWidth size="lg" variant="brand" onClick={onClose}>
+        <Button fullWidth size="lg" onClick={onClose}>
           Done
         </Button>
       </Modal.Footer>

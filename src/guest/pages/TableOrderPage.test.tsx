@@ -86,9 +86,21 @@ function renderPage(path = '/t/tok1') {
   );
 }
 
+const openOrderTab = () => fireEvent.click(screen.getByRole('button', { name: /^Order · / }));
+const openSidebar = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'See all menu sections' }));
+const filterBy = (name: string) => {
+  const group = screen.getByRole('group', { name: 'Filter dishes', hidden: true });
+  fireEvent.click(within(group).getByRole('button', { name, hidden: true }));
+};
+
 describe('TableOrderPage', () => {
   beforeEach(() => {
     installMemoryLocalStorage();
+    // jsdom has neither; the scrolling itself is the browser's.
+    window.scrollTo = vi.fn();
+    Element.prototype.scrollIntoView = vi.fn();
+    api.quote.mockResolvedValue({ name: '', unitPrice: 0, lineTotal: 0, extras: [] });
     api.menu.mockResolvedValue(menu);
     api.orders.mockResolvedValue([]);
     api.firstOrder.mockResolvedValue(order());
@@ -101,31 +113,27 @@ describe('TableOrderPage', () => {
 
   it('shows the menu with portions and sold-out items', async () => {
     renderPage();
-    expect(await screen.findByText('Brew Co')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Brew Co' })).toBeTruthy();
     expect(screen.getByText('Mocha')).toBeTruthy();
     expect(screen.getByText('Large ₹180')).toBeTruthy();
-    expect(screen.queryByText('customisable')).toBeNull();
+    expect(screen.queryByText(/portions/)).toBeNull();
     expect(screen.getByText('Sold out')).toBeTruthy();
   });
 
-  it('opens the first section and folds the rest until their header is tapped', async () => {
+  it('shows every section with its dishes, none folded away', async () => {
     renderPage();
-    await screen.findByText('Brew Co');
+    await screen.findByRole('heading', { name: 'Brew Co' });
     expect(screen.getByText('Latte')).toBeTruthy();
-    expect(screen.queryByText('Samosa')).toBeNull();
-    const header = screen.getByRole('button', { name: 'Snacks', expanded: false });
-    fireEvent.click(header);
     expect(screen.getByText('Samosa')).toBeTruthy();
-    expect(header.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('places the first order with the picked refs, remembers the guest and keeps the session secret', async () => {
     renderPage();
-    await screen.findByText('Brew Co');
+    await screen.findByRole('heading', { name: 'Brew Co' });
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+    fireEvent.click(screen.getByRole('button', { name: 'One more Latte' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Mocha · Large' }));
-    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+    openOrderTab();
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Asha' } });
     fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
@@ -153,9 +161,9 @@ describe('TableOrderPage', () => {
 
   it('keeps Place order off until a name and phone are given', async () => {
     renderPage();
-    await screen.findByText('Brew Co');
+    await screen.findByRole('heading', { name: 'Brew Co' });
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
-    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+    openOrderTab();
     expect(
       (screen.getByRole('button', { name: /Place order/ }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -166,6 +174,9 @@ describe('TableOrderPage', () => {
     api.orders.mockResolvedValue([order()]);
     api.paidClaim.mockResolvedValue(order({ status: 'CUSTOMER_SAYS_PAID' }));
     renderPage();
+    await screen.findByRole('heading', { name: 'Brew Co' });
+    expect(screen.queryByRole('region', { name: 'Your orders' })).toBeNull();
+    openOrderTab();
     expect(await screen.findByText('Total ₹240.00')).toBeTruthy();
     expect(screen.getByText('Pay ₹240.00 for this order')).toBeTruthy();
     expect(screen.queryByText(/Collect/)).toBeNull();
@@ -180,17 +191,18 @@ describe('TableOrderPage', () => {
     api.orders.mockResolvedValue([order()]);
     api.paidClaim.mockRejectedValue(new Error('offline'));
     renderPage();
+    await screen.findByRole('heading', { name: 'Brew Co' });
+    openOrderTab();
     fireEvent.click(await screen.findByRole('button', { name: 'I have paid' }));
     expect(await screen.findByText(/could not tell the cafe you paid/)).toBeTruthy();
   });
 
   it('makes the quantity buttons touch size', async () => {
     renderPage();
-    await screen.findByText('Brew Co');
-    const button = screen.getByRole('button', { name: 'Add one Latte' });
-    expect(button.className).toMatch(/size-lg/);
-    fireEvent.click(button);
+    await screen.findByRole('heading', { name: 'Brew Co' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
     expect(screen.getByRole('button', { name: 'Remove one Latte' }).className).toMatch(/size-lg/);
+    expect(screen.getByRole('button', { name: 'One more Latte' }).className).toMatch(/size-lg/);
   });
 
   it('drops the session secret when the cashier has closed the session', async () => {
@@ -213,9 +225,9 @@ describe('TableOrderPage', () => {
     api.reorder.mockRejectedValue(new GuestApiError('Session closed', 410));
     api.firstOrder.mockResolvedValue(order({ groupSecret: 'secret-2' }));
     renderPage();
-    await screen.findByText('Brew Co');
+    await screen.findByRole('heading', { name: 'Brew Co' });
     fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
-    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+    openOrderTab();
     fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
 
     await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(1));
@@ -231,20 +243,19 @@ describe('TableOrderPage', () => {
 
   it('opens the table from a link with the shop name in it, by the token alone', async () => {
     renderPage('/brew-co/tok1');
-    expect(await screen.findByText('Brew Co')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Brew Co' })).toBeTruthy();
     expect(api.menu).toHaveBeenCalledWith('tok1');
   });
 
   it('opens the same table whatever name is in front of the token', async () => {
     renderPage('/some-old-name/tok1');
-    expect(await screen.findByText('Brew Co')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Brew Co' })).toBeTruthy();
     expect(api.menu).toHaveBeenCalledWith('tok1');
   });
 
   it('searches the menu: matching dishes in every section, or a note when none match', async () => {
     renderPage();
-    await screen.findByText('Brew Co');
-    expect(screen.queryByText('Samosa')).toBeNull();
+    await screen.findByRole('heading', { name: 'Brew Co' });
     fireEvent.change(screen.getByLabelText('Search the menu'), { target: { value: 'sam' } });
     expect(screen.getByText('Samosa')).toBeTruthy();
     expect(screen.queryByText('Latte')).toBeNull();
@@ -253,30 +264,89 @@ describe('TableOrderPage', () => {
     expect(screen.queryByText('Samosa')).toBeNull();
   });
 
-  it('opens the sections with their dish counts from the Menu button, and jumps to the one picked', async () => {
-    // jsdom has no scrollIntoView; the jump itself is the browser's.
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
-    renderPage();
-    await screen.findByText('Brew Co');
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    const sections = screen.getByRole('navigation', { name: 'Menu sections' });
-    expect(sections.textContent).toContain('Coffee3');
-    expect(sections.textContent).toContain('Snacks1');
-    expect(screen.queryByText('Samosa')).toBeNull();
-    fireEvent.click(within(sections).getByRole('button', { name: /Snacks/ }));
-    expect(screen.getByText('Samosa')).toBeTruthy();
-    expect(screen.queryByRole('navigation', { name: 'Menu sections' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy();
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+  describe('sidebar', () => {
+    it('is out of reach on a phone until its button is tapped, and closes with Escape', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      const rail = document.querySelector('.guest-rail') as HTMLElement;
+      expect(rail.className).toContain('guest-rail-closed');
+
+      openSidebar();
+      expect(rail.className).not.toContain('guest-rail-closed');
+      expect(screen.queryByRole('button', { name: 'See all menu sections' })).toBeNull();
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(rail.className).toContain('guest-rail-closed');
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'See all menu sections' }),
+      );
+    });
+
+    it('lists the sections with their dish counts, and jumps to the one picked', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openSidebar();
+      const sections = screen.getByRole('navigation', { name: 'Menu sections' });
+      expect(sections.textContent).toBe('Coffee3Snacks1');
+
+      fireEvent.click(within(sections).getByRole('button', { name: /Snacks/ }));
+
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+      expect(
+        within(sections)
+          .getByRole('button', { name: /Snacks/ })
+          .getAttribute('aria-current'),
+      ).toBe('true');
+      expect(screen.getByRole('button', { name: 'See all menu sections' })).toBeTruthy();
+    });
+
+    it('brings the guest back from the Order tab to the section picked', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openOrderTab();
+      expect(screen.queryByText('Samosa')).toBeNull();
+
+      openSidebar();
+      fireEvent.click(screen.getByRole('button', { name: /^Snacks/ }));
+
+      expect(screen.getByText('Samosa')).toBeTruthy();
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    });
+
+    it('searching narrows the sections to the ones with a match', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openSidebar();
+      fireEvent.change(screen.getByLabelText('Find a dish'), { target: { value: 'sam' } });
+      expect(screen.getByRole('navigation', { name: 'Menu sections' }).textContent).toBe('Snacks1');
+    });
   });
 
-  it('turns the Menu button into Close while the sections are open', async () => {
-    renderPage();
-    await screen.findByText('Brew Co');
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('navigation', { name: 'Menu sections' })).toBeNull();
+  describe('Order tab', () => {
+    it('says so when nothing is picked, and leads back to the menu', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openOrderTab();
+      expect(screen.getByText(/Nothing picked yet/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /Place order/ })).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'See the menu' }));
+      expect(screen.getByText('Latte')).toBeTruthy();
+    });
+
+    it('counts what is picked on the tab and keeps it while switching tabs', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add one Samosa' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Order · 2' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Remove one Samosa' }));
+      expect(screen.queryByText('Samosa')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+      expect(screen.getByRole('button', { name: 'Order · 1' })).toBeTruthy();
+      expect(screen.getByLabelText('Latte quantity').textContent).toBe('1');
+    });
   });
 
   it('opens a portion chooser for a dish with more than one portion', async () => {
@@ -302,7 +372,7 @@ describe('TableOrderPage', () => {
     });
     renderPage();
     await screen.findByText('Half ₹130 · Full ₹210');
-    expect(screen.getByText('customisable')).toBeTruthy();
+    expect(screen.getByText('2 portions')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add Malai Chaap' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add one Malai Chaap · Full' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -373,7 +443,7 @@ describe('TableOrderPage', () => {
       expect(screen.getByLabelText('Farmhouse Pizza quantity').textContent).toBe('1');
     });
 
-    it('minusOnADishWithExtrasOpensTheReview', async () => {
+    it('minusOnADishWithExtrasOpensTheOrderTab', async () => {
       api.menu.mockResolvedValue(pizzaMenu);
       api.quote.mockResolvedValue({
         name: 'Farmhouse Pizza',
@@ -389,7 +459,7 @@ describe('TableOrderPage', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Change Farmhouse Pizza' }));
 
-      expect(screen.getByText('Your order')).toBeTruthy();
+      expect(screen.getByText('Current order')).toBeTruthy();
       expect(screen.queryByText('Choose your crust')).toBeNull();
     });
 
@@ -445,16 +515,19 @@ describe('TableOrderPage', () => {
         }),
       ]);
       renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openOrderTab();
       const card = await screen.findByRole('article', { name: 'Order 12' });
       expect(within(card).getByText('Thin crust, Paneer')).toBeTruthy();
 
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
       fireEvent.click(screen.getByRole('button', { name: 'Add Farmhouse Pizza' }));
       fireEvent.click(screen.getByRole('radio', { name: /Thin crust/ }));
       fireEvent.click(screen.getByRole('checkbox', { name: /Paneer/ }));
       fireEvent.click(screen.getByRole('button', { name: /^Add item/ }));
-      fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+      openOrderTab();
 
-      const review = screen.getByRole('dialog');
+      const review = screen.getByRole('region', { name: 'Current order' });
       expect(within(review).getByText('Farmhouse Pizza')).toBeTruthy();
       expect(within(review).getByText('Thin crust, Paneer')).toBeTruthy();
     });
@@ -462,7 +535,7 @@ describe('TableOrderPage', () => {
 
   it('switches between light and dark from the header', async () => {
     renderPage();
-    await screen.findByText('Brew Co');
+    await screen.findByRole('heading', { name: 'Brew Co' });
     const before = screen.getByRole('button', { name: /Switch to (light|dark) theme/ });
     const label = before.getAttribute('aria-label');
     fireEvent.click(before);
@@ -520,9 +593,9 @@ describe('TableOrderPage', () => {
     it('vegFilterHidesNonVegAndUnmarked', async () => {
       api.menu.mockResolvedValue(marked);
       renderPage();
-      await screen.findByText('Brew Co');
+      await screen.findByRole('heading', { name: 'Brew Co' });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Veg' }));
+      filterBy('Veg');
 
       expect(screen.getByText('Aloo Tikki')).toBeTruthy();
       expect(screen.queryByText('Chilli Chicken')).toBeNull();
@@ -533,9 +606,9 @@ describe('TableOrderPage', () => {
     it('nonVegShowsEggToo', async () => {
       api.menu.mockResolvedValue(marked);
       renderPage();
-      await screen.findByText('Brew Co');
+      await screen.findByRole('heading', { name: 'Brew Co' });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Non-veg' }));
+      filterBy('Non-veg');
 
       expect(screen.getByText('Chilli Chicken')).toBeTruthy();
       expect(screen.getByText('Omelette')).toBeTruthy();
@@ -545,9 +618,9 @@ describe('TableOrderPage', () => {
     it('filtersAndSearchCombine', async () => {
       api.menu.mockResolvedValue(marked);
       renderPage();
-      await screen.findByText('Brew Co');
+      await screen.findByRole('heading', { name: 'Brew Co' });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Non-veg' }));
+      filterBy('Non-veg');
       fireEvent.change(screen.getByLabelText('Search the menu'), { target: { value: 'omel' } });
 
       expect(screen.getByText('Omelette')).toBeTruthy();
@@ -560,10 +633,10 @@ describe('TableOrderPage', () => {
         sections: [{ title: 'Snacks', items: marked.sections[0].items.slice(0, 2) }],
       });
       renderPage();
-      await screen.findByText('Brew Co');
+      await screen.findByRole('heading', { name: 'Brew Co' });
 
-      fireEvent.click(screen.getByRole('button', { name: 'Non-veg' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Bestseller' }));
+      filterBy('Non-veg');
+      filterBy('Bestseller');
 
       expect(screen.getByText('No dishes match these filters.')).toBeTruthy();
     });
@@ -571,9 +644,9 @@ describe('TableOrderPage', () => {
     it('noChipsWhileNoDishIsMarked', async () => {
       api.menu.mockResolvedValue(menu);
       renderPage();
-      await screen.findByText('Brew Co');
+      await screen.findByRole('heading', { name: 'Brew Co' });
 
-      expect(screen.queryByRole('group', { name: 'Filter dishes' })).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Filter dishes', hidden: true })).toBeNull();
     });
 
     it('onlyChipsWithADishBehindThemShow', async () => {
@@ -582,43 +655,25 @@ describe('TableOrderPage', () => {
         sections: [{ title: 'Snacks', items: [marked.sections[0].items[1]] }],
       });
       renderPage();
-      await screen.findByText('Brew Co');
+      await screen.findByRole('heading', { name: 'Brew Co' });
 
       expect(screen.getByRole('button', { name: 'Non-veg' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Veg' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Bestseller' })).toBeNull();
     });
 
-    it('aSectionJumpStopsBelowTheTallerHeaderWhenChipsShow', async () => {
+    it('aFilterThatIsOnShowsOverTheMenuAndCanBeTakenOffThere', async () => {
       api.menu.mockResolvedValue(marked);
-      const { container } = renderPage();
-      await screen.findByText('Brew Co');
-
-      const section = container.querySelector('#menu-section-0') as HTMLElement;
-      expect(section.style.scrollMarginTop).toBe('124px');
-    });
-
-    it('aSectionJumpKeepsTheShortOffsetWithoutChips', async () => {
-      api.menu.mockResolvedValue(menu);
-      const { container } = renderPage();
-      await screen.findByText('Brew Co');
-
-      const section = container.querySelector('#menu-section-0') as HTMLElement;
-      expect(section.style.scrollMarginTop).toBe('72px');
-    });
-
-    it('aSectionThatIsFoldedOpensWhenAFilterIsOn', async () => {
-      api.menu.mockResolvedValue({
-        ...menu,
-        sections: [menu.sections[0], { title: 'Snacks', items: [marked.sections[0].items[0]] }],
-      });
       renderPage();
-      await screen.findByText('Brew Co');
-      expect(screen.queryByText('Aloo Tikki')).toBeNull();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      expect(screen.queryByRole('group', { name: 'Filters that are on' })).toBeNull();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Bestseller' }));
+      filterBy('Veg');
+      const on = screen.getByRole('group', { name: 'Filters that are on' });
+      expect(on.textContent).toBe('Veg ×');
 
-      expect(screen.getByText('Aloo Tikki')).toBeTruthy();
+      fireEvent.click(within(on).getByRole('button'));
+      expect(screen.getByText('Chilli Chicken')).toBeTruthy();
     });
   });
 });

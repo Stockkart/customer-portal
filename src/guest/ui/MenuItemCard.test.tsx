@@ -54,7 +54,7 @@ describe('MenuItemCard', () => {
     expect(less.getAttribute('aria-label')).toContain('Potato Chips');
   });
 
-  it('aDescriptionThatNeedsTwoLinesOnASmallPhoneStillOffersMore', () => {
+  it('aDescriptionThatFillsATileOnASmallPhoneOffersMore', () => {
     show({ ...chips, description: 'Crisp slices tossed in house masala, with mint chutney' });
 
     expect(screen.getByRole('button', { name: /^more/ })).toBeTruthy();
@@ -108,7 +108,7 @@ describe('MenuItemCard', () => {
     expect(onChange).toHaveBeenCalledWith('menu:chips', 1);
   });
 
-  it('customisableCaptionOnlyForChoices', () => {
+  it('portionCaptionOnlyForChoices', () => {
     show({
       ...chips,
       price: null,
@@ -117,11 +117,11 @@ describe('MenuItemCard', () => {
         { id: 'full', name: 'Full', price: 60 },
       ],
     });
-    expect(screen.getByText('customisable')).toBeTruthy();
+    expect(screen.getByText('2 portions')).toBeTruthy();
 
     cleanup();
     show(chips);
-    expect(screen.queryByText('customisable')).toBeNull();
+    expect(screen.queryByText(/portions/)).toBeNull();
   });
 
   it('aSoldOutDishStillShowsItsDetails', () => {
@@ -140,10 +140,10 @@ describe('MenuItemCard', () => {
     expect(onCustomize).not.toHaveBeenCalled();
   });
 
-  it('aDishWithExtrasIsCustomisable', () => {
+  it('aDishWithExtrasOpensItsChooser', () => {
     const { onCustomize } = show({ ...chips, extraGroupIds: ['crust'] });
 
-    expect(screen.getByText('customisable')).toBeTruthy();
+    expect(screen.getByText('Choose extras')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add Potato Chips' }));
     expect(onCustomize).toHaveBeenCalled();
   });
