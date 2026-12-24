@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { ChevronRight, Search } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
+  AppShell,
   Box,
-  Button,
   CenteredLoader,
-  FormField,
+  IconButton,
   Inline,
   Input,
-  Modal,
+  SegmentedControl,
   Stack,
   Text,
+  shellChrome,
 } from '@inventory-platform/ui-kit';
 import { cafeGuestApi, GuestApiError } from '../api/cafe-guest.api';
 import {
@@ -22,13 +23,13 @@ import {
   saveGuestProfile,
   saveSessionSecret,
 } from '../lib/guestStorage';
-import { cannotBeCompleted, describeLine, groupsOf } from '../lib/menuChoices';
+import { cannotBeCompleted, groupsOf } from '../lib/menuChoices';
 import type { GuestMenu, GuestMenuItem } from '../types/guest';
 import { MenuItemCard } from '../ui/MenuItemCard';
+import { MenuSidebar } from '../ui/MenuSidebar';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { OrderCard } from '../ui/OrderCard';
-import { AddButton } from '../ui/AddButton';
-import { CategoryNav } from '../ui/CategoryNav';
+import { OrderTab } from '../ui/OrderTab';
 import { DishFilterChips } from '../ui/DishFilterChips';
 import {
   NO_FILTER,
@@ -38,10 +39,9 @@ import {
   toggle,
   type DishFilter,
 } from '../lib/dishFilter';
-import { MenuSheet } from '../ui/MenuSheet';
 import { PortionSheet } from '../ui/PortionSheet';
 import { DishSheet } from '../ui/DishSheet';
-import { BOTTOM_SHEET } from '../ui/sheetStyle';
+import { toneClass } from '../lib/guestView';
 import { useWideScreen } from '../lib/useWideScreen';
 
 export function meta() {
@@ -49,9 +49,8 @@ export function meta() {
 }
 
 const ORDERS_POLL_MS = 5000;
-// The sticky search box, and with the filter chips under it, is this tall; a section jump stops below it.
-const STICKY_HEIGHT = 72;
-const STICKY_HEIGHT_WITH_CHIPS = 124;
+// Fixed header (64px) and the pinned Menu / Order switch (56px); must match .guest-section in app/styles.css.
+const PINNED_HEIGHT = 120;
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
@@ -65,28 +64,29 @@ export function TableOrderPage() {
   const [profile, setProfile] = useState(readGuestProfile);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState<string | null>(null);
-  const [reviewing, setReviewing] = useState(false);
+  const [tab, setTab] = useState<'menu' | 'order'>('menu');
+  // Phone drawer. Null until first used, so the menu button takes focus only after a close.
+  const [drawerOpen, setDrawerOpen] = useState<boolean | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<DishFilter>(NO_FILTER);
   const [activeSection, setActiveSection] = useState(0);
   const [customizing, setCustomizing] = useState<GuestMenuItem | null>(null);
   const wide = useWideScreen();
-  // Sections fold like a food-app menu: the first starts open, a tap on a header or a Menu pick opens one.
-  const [openSections, setOpenSections] = useState<ReadonlySet<number>>(() => new Set([0]));
-  // Scroll after the section has opened, so the page does not jump to a stale position.
+  // Scroll after the Menu tab has rendered: the sidebar can be used from the Order tab too.
   const [scrollTarget, setScrollTarget] = useState<number | null>(null);
   useEffect(() => {
     if (scrollTarget === null) return;
     document.getElementById(`menu-section-${scrollTarget}`)?.scrollIntoView({ behavior: 'smooth' });
     setScrollTarget(null);
   }, [scrollTarget]);
-  const toggleSection = (index: number) =>
-    setOpenSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
   // One key per order attempt: a retry after a lost response sends the same key, so it cannot double-order.
   const attemptKey = useRef<string | null>(null);
 
@@ -113,26 +113,27 @@ export function TableOrderPage() {
     }
   }, [orders.error, qrToken]);
 
-  const sectionCount = menu.data?.sections.length ?? 0;
-  const available = chipsWorthShowing(
-    (menu.data?.sections ?? []).flatMap((section) => section.items),
-  );
-  const stickyHeight =
-    anyFilter(available) || anyFilter(filter) ? STICKY_HEIGHT_WITH_CHIPS : STICKY_HEIGHT;
+  const sections = menu.data?.sections ?? [];
+  const available = chipsWorthShowing(sections.flatMap((section) => section.items));
+  const needle = query.trim().toLowerCase();
+  const matches = (item: GuestMenuItem) =>
+    (!needle || item.name.toLowerCase().includes(needle)) && passes(item, filter);
+  const counts = sections.map((section) => section.items.filter(matches).length);
+  const shownSections = counts.map((count) => (count > 0 ? 1 : 0)).join('');
   useEffect(() => {
     // Light up the section being read.
-    if (!sectionCount || typeof IntersectionObserver === 'undefined') return;
+    if (tab !== 'menu' || !shownSections || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
         const top = entries.find((e) => e.isIntersecting);
         if (top) setActiveSection(Number((top.target as HTMLElement).dataset.sectionIndex));
       },
-      // The band that counts as "being read" starts under the sticky header.
-      { rootMargin: `-${stickyHeight + 8}px 0px -70% 0px` },
+      // The band that counts as "being read" starts under the pinned bars.
+      { rootMargin: `-${PINNED_HEIGHT + 16}px 0px -70% 0px` },
     );
     document.querySelectorAll('[data-section-index]').forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [sectionCount, stickyHeight]);
+  }, [tab, shownSections]);
 
   const place = useMutation({
     mutationFn: async () => {
@@ -164,7 +165,6 @@ export function TableOrderPage() {
         setSecret(order.groupSecret);
       }
       setCart({});
-      setReviewing(false);
       setNotice(`Order #${order.orderNo} placed.`);
       void queryClient.invalidateQueries({ queryKey: ['cafe-guest-orders'] });
     },
@@ -195,298 +195,192 @@ export function TableOrderPage() {
 
   const data: GuestMenu = menu.data;
   const picked = Object.values(cart).reduce((sum, q) => sum + q, 0);
-  const canOrder = picked > 0 && profile.name.trim().length > 0 && profile.phone.trim().length > 0;
   const setQuantity = (ref: string, delta: number) => {
     attemptKey.current = null;
     setCart((c) => ({ ...c, [ref]: Math.max(0, Math.min(20, (c[ref] ?? 0) + delta)) }));
   };
-
-  const lineOf = (ref: string) => describeLine(data, ref);
   const customizingGroups = customizing ? groupsOf(customizing, data) : [];
-  const picks = Object.entries(cart).filter(([, quantity]) => quantity > 0);
   const jumpTo = (index: number) => {
+    setTab('menu');
     setActiveSection(index);
-    setOpenSections((prev) => new Set(prev).add(index));
     setScrollTarget(index);
+    if (drawerOpen) setDrawerOpen(false);
   };
-  const itemsWord = picked === 1 ? 'item' : 'items';
-
-  // A search shows every matching dish at once; without one the sections fold as before.
-  const needle = query.trim().toLowerCase();
-  const filtering = needle !== '' || anyFilter(filter);
-  const matches = (item: GuestMenuItem) =>
-    (!needle || item.name.toLowerCase().includes(needle)) && passes(item, filter);
-  const visibleSections = new Set(
-    data.sections.flatMap((section, index) => (section.items.some(matches) ? [index] : [])),
-  );
-  const sectionOpen = (index: number) => wide || filtering || openSections.has(index);
+  const openTab = (next: 'menu' | 'order') => {
+    setTab(next);
+    window.scrollTo(0, 0);
+  };
+  const toggleFilter = (key: keyof DishFilter) => setFilter((f) => toggle(f, key));
+  const placed = orders.data ?? [];
 
   return (
-    <Box bg="canvas" style={{ minHeight: '100vh' }}>
-      <Box
-        style={{
-          maxWidth: wide ? 1100 : 560,
-          margin: '0 auto',
-          paddingBottom: picked > 0 ? 112 : 32,
-        }}
-      >
-        <Box px={wide ? 'xl' : 'md'} pt="md" pb="xs">
-          <Inline justify="between" align="start" gap="sm">
-            <Stack gap="xs" style={{ minWidth: 0 }}>
-              <Text as="h1" variant="heading2" style={{ letterSpacing: 0 }}>
-                {data.shopName}
-              </Text>
-              <Inline gap="sm" flexWrap>
-                <Text
-                  variant="caption"
-                  weight="medium"
-                  style={{ color: 'var(--sk-color-accent-text)' }}
-                >
-                  {`Ordering at ${data.tableName}`}
-                </Text>
-                <Text variant="caption" color="secondary">
-                  {data.pricesIncludeGst ? 'Prices include GST' : 'GST is added to these prices'}
-                </Text>
-              </Inline>
-            </Stack>
-            <ThemeSwitch />
-          </Inline>
-        </Box>
-        <Box
-          bg="canvas"
-          position="sticky"
-          zIndex="sticky"
-          px={wide ? 'xl' : 'md'}
-          py="sm"
-          style={{ top: 0 }}
-        >
-          <Box position="relative">
-            <Search
-              size={20}
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                left: 16,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: 'var(--guest-red)',
-                pointerEvents: 'none',
+    <>
+      <AppShell
+        mobileOpen={!wide && drawerOpen === true}
+        onMobileClose={() => setDrawerOpen(false)}
+        mobileMenuButton={
+          !wide && !drawerOpen ? (
+            <IconButton
+              autoFocus={drawerOpen === false}
+              label="See all menu sections"
+              className={`${shellChrome.mobileMenuFab} guest-menu-button`}
+              onClick={() => setDrawerOpen(true)}
+            >
+              <Menu size={20} aria-hidden="true" />
+            </IconButton>
+          ) : undefined
+        }
+        sidebar={
+          <Box className={wide || drawerOpen ? 'guest-rail' : 'guest-rail guest-rail-closed'}>
+            <MenuSidebar
+              menu={data}
+              counts={counts}
+              active={tab === 'menu' ? activeSection : null}
+              onPick={jumpTo}
+              query={query}
+              onQuery={(text) => {
+                setQuery(text);
+                setTab('menu');
               }}
-            />
-            <Input
-              type="search"
-              aria-label="Search the menu"
-              placeholder={`Search in ${data.shopName}`}
-              value={query}
-              maxLength={40}
-              onChange={(e) => setQuery(e.target.value)}
-              style={{
-                minHeight: 46,
-                paddingLeft: 46,
-                borderRadius: 'var(--sk-radius-full)',
-                background: 'var(--sk-color-bg-muted)',
+              filter={filter}
+              available={available}
+              onToggleFilter={(key) => {
+                toggleFilter(key);
+                setTab('menu');
               }}
+              onClose={!wide && drawerOpen ? () => setDrawerOpen(false) : undefined}
             />
           </Box>
-          <DishFilterChips
-            filter={filter}
-            available={available}
-            onToggle={(key) => setFilter((f) => toggle(f, key))}
-          />
-        </Box>
-
-        <Box
-          style={
-            wide
-              ? {
-                  display: 'grid',
-                  gridTemplateColumns: '260px 1fr',
-                  gap: 32,
-                  padding: '16px 32px 0',
-                }
-              : undefined
-          }
-        >
-          {wide ? (
-            <CategoryNav
-              sections={data.sections}
-              active={activeSection}
-              onPick={jumpTo}
-              top={stickyHeight + 6}
+        }
+        header={
+          <Box className={`${shellChrome.headerBar} guest-header`}>
+            <Box flex="1" minWidth="0" className={shellChrome.headerTitle}>
+              <Text as="h1" truncate variant="title" weight="semibold">
+                {data.shopName}
+              </Text>
+              <Text as="p" truncate variant="caption" color="secondary">
+                {`Ordering at ${data.tableName}`}
+              </Text>
+            </Box>
+            <ThemeSwitch />
+          </Box>
+        }
+      >
+        <Box as="main" className="guest-main">
+          <Box className="guest-tabs">
+            <SegmentedControl
+              aria-label="Show the menu or your order"
+              value={tab}
+              onChange={openTab}
+              options={[
+                { value: 'menu', label: 'Menu' },
+                { value: 'order', label: `Order · ${picked}` },
+              ]}
             />
+          </Box>
+
+          {notice ? (
+            <Box mb="sm">
+              <Alert variant="success">{notice}</Alert>
+            </Box>
           ) : null}
 
-          <Stack gap="lg" px={wide ? 'none' : 'md'} pt="sm" style={{ minWidth: 0 }}>
-            {notice ? <Alert variant="success">{notice}</Alert> : null}
-
-            {(orders.data ?? []).length ? (
-              <Stack gap="sm" as="section" aria-label="Your orders">
-                <Text as="h2" variant="title">
-                  Your orders
-                </Text>
-                {(orders.data ?? []).map((order) => (
-                  <OrderCard
-                    key={order.id}
-                    order={order}
-                    menu={data}
-                    claiming={claim.isPending}
-                    claimFailed={claim.isError && claim.variables === order.id}
-                    onPaid={() => claim.mutate(order.id)}
+          {tab === 'order' ? (
+            <OrderTab
+              qrToken={qrToken}
+              menu={data}
+              cart={cart}
+              onChange={setQuantity}
+              profile={profile}
+              onProfile={setProfile}
+              placing={place.isPending}
+              error={place.isError ? messageOf(place.error) : null}
+              onPlace={() => place.mutate()}
+              onShowMenu={() => openTab('menu')}
+            >
+              {placed.length ? (
+                <Stack gap="sm" as="section" aria-label="Your orders">
+                  <Text as="h2" weight="semibold">
+                    Your orders
+                  </Text>
+                  {placed.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      menu={data}
+                      claiming={claim.isPending}
+                      claimFailed={claim.isError && claim.variables === order.id}
+                      onPaid={() => claim.mutate(order.id)}
+                    />
+                  ))}
+                </Stack>
+              ) : null}
+            </OrderTab>
+          ) : (
+            <Box as="section" aria-label="Menu" className="guest-panel guest-catalog">
+              {wide ? null : (
+                <Box className="guest-search">
+                  <Search size={16} aria-hidden="true" />
+                  <Input
+                    type="search"
+                    aria-label="Search the menu"
+                    placeholder="Search the menu"
+                    value={query}
+                    maxLength={40}
+                    onChange={(e) => setQuery(e.target.value)}
                   />
-                ))}
-              </Stack>
-            ) : null}
-
-            {filtering && visibleSections.size === 0 ? (
-              <Text color="secondary" align="center">
-                {needle
-                  ? `Nothing on the menu matches "${query.trim()}".`
-                  : 'No dishes match these filters.'}
-              </Text>
-            ) : null}
-
-            <Stack gap={wide ? 'xl' : 'none'} as="section" aria-label="Menu">
+                </Box>
+              )}
+              {/* The filters live in the sidebar; a phone still shows the ones that are on. */}
+              {wide ? null : (
+                <DishFilterChips filter={filter} available={NO_FILTER} onToggle={toggleFilter} />
+              )}
+              {counts.every((count) => count === 0) ? (
+                <Box padding="lg">
+                  <Text color="secondary" align="center">
+                    {needle
+                      ? `Nothing on the menu matches "${query.trim()}".`
+                      : anyFilter(filter)
+                      ? 'No dishes match these filters.'
+                      : 'The menu is empty right now. Please ask the staff.'}
+                  </Text>
+                </Box>
+              ) : null}
               {data.sections.map((section, index) =>
-                visibleSections.has(index) ? (
+                counts[index] > 0 ? (
                   <Box
                     key={section.title}
                     id={`menu-section-${index}`}
                     data-section-index={index}
-                    style={{
-                      scrollMarginTop: stickyHeight,
-                      // Full-width bands between sections, out over the page's side padding.
-                      ...(wide
-                        ? {}
-                        : {
-                            margin: '0 calc(-1 * var(--sk-space-md))',
-                            padding: '0 var(--sk-space-md)',
-                            borderBottom: '8px solid var(--guest-band)',
-                          }),
-                    }}
+                    className={`guest-section ${toneClass(index)}`}
                   >
-                    {wide ? (
-                      <Text as="h2" className="guest-title" variant="heading3">
+                    <Inline gap="sm" className="guest-section-head">
+                      <Text as="h2" className="guest-title" weight="bold">
                         {section.title}
                       </Text>
-                    ) : (
-                      <Button
-                        fullWidth
-                        variant="ghost"
-                        aria-expanded={sectionOpen(index)}
-                        aria-controls={`menu-items-${index}`}
-                        onClick={() => toggleSection(index)}
-                        style={{ borderRadius: 0, padding: 0, minHeight: 64 }}
-                      >
-                        <Box display="flex" justify="between" align="center" width="full" gap="sm">
-                          <Text
-                            as="h2"
-                            className="guest-title"
-                            variant="title"
-                            style={{ textAlign: 'left' }}
-                          >
-                            {section.title}
-                          </Text>
-                          <Box
-                            aria-hidden="true"
-                            style={{
-                              flexShrink: 0,
-                              borderLeft: '6px solid transparent',
-                              borderRight: '6px solid transparent',
-                              borderTop: '7px solid var(--sk-color-text-secondary)',
-                              transition: 'transform 150ms',
-                              transform: sectionOpen(index) ? 'rotate(180deg)' : 'none',
-                            }}
-                          />
-                        </Box>
-                      </Button>
-                    )}
-                    {sectionOpen(index) ? (
-                      <Box id={`menu-items-${index}`}>
-                        {section.items.filter(matches).map((item, i) => (
-                          <Box
-                            key={item.sellableRef}
-                            style={
-                              i > 0
-                                ? { borderTop: '1px dashed var(--sk-color-border-default)' }
-                                : undefined
-                            }
-                          >
-                            <MenuItemCard
-                              item={
-                                cannotBeCompleted(item, data) ? { ...item, soldOut: true } : item
-                              }
-                              cart={cart}
-                              onChange={setQuantity}
-                              onCustomize={setCustomizing}
-                              onReview={() => setReviewing(true)}
-                            />
-                          </Box>
-                        ))}
-                      </Box>
-                    ) : null}
+                      <Text as="span" variant="caption" color="secondary">
+                        {counts[index]}
+                      </Text>
+                    </Inline>
+                    <Box className="guest-grid">
+                      {section.items.filter(matches).map((item) => (
+                        <MenuItemCard
+                          key={item.sellableRef}
+                          item={cannotBeCompleted(item, data) ? { ...item, soldOut: true } : item}
+                          cart={cart}
+                          onChange={setQuantity}
+                          onCustomize={setCustomizing}
+                          onReview={() => openTab('order')}
+                        />
+                      ))}
+                    </Box>
                   </Box>
                 ) : null,
               )}
-            </Stack>
-
-            <Text variant="caption" color="muted" align="center">
-              Ordering by stockkart.co.in
-            </Text>
-          </Stack>
+            </Box>
+          )}
         </Box>
-      </Box>
-
-      {picked > 0 ? (
-        <Box
-          position="fixed"
-          zIndex="sticky"
-          px="md"
-          style={{
-            left: 0,
-            right: 0,
-            bottom: 0,
-            paddingBottom: 'max(14px, env(safe-area-inset-bottom))',
-          }}
-        >
-          <Box style={{ maxWidth: 560, margin: '0 auto' }}>
-            <Button
-              fullWidth
-              size="lg"
-              variant="brand"
-              aria-label={`Review order, ${picked} ${itemsWord}`}
-              onClick={() => setReviewing(true)}
-              style={{
-                boxShadow: 'var(--sk-shadow-lg)',
-                borderRadius: 12,
-                padding: '0 18px',
-                minHeight: 56,
-              }}
-            >
-              <Box display="flex" justify="between" align="center" width="full">
-                <Text weight="medium" style={{ color: '#fff' }}>
-                  {`${picked} ${itemsWord} added`}
-                </Text>
-                <Inline gap="xs" align="center">
-                  <Text weight="semibold" style={{ color: '#fff' }}>
-                    View order
-                  </Text>
-                  <ChevronRight size={18} aria-hidden="true" />
-                </Inline>
-              </Box>
-            </Button>
-          </Box>
-        </Box>
-      ) : null}
-
-      {wide || reviewing || customizing ? null : (
-        <MenuSheet
-          sections={data.sections}
-          active={activeSection}
-          visible={visibleSections}
-          onPick={jumpTo}
-          raised={picked > 0}
-        />
-      )}
+      </AppShell>
 
       {customizing && customizingGroups.length ? (
         <DishSheet
@@ -508,74 +402,6 @@ export function TableOrderPage() {
           onClose={() => setCustomizing(null)}
         />
       )}
-
-      <Modal
-        open={reviewing}
-        onClose={() => setReviewing(false)}
-        size="full"
-        style={wide ? undefined : BOTTOM_SHEET}
-      >
-        <Modal.Header title="Your order" />
-        <Modal.Body>
-          <Stack gap="md">
-            {picks.map(([ref, quantity]) => (
-              <Inline key={ref} justify="between" gap="sm">
-                <Stack gap="none" style={{ flex: 1 }}>
-                  <Text weight="semibold">{lineOf(ref).label}</Text>
-                  {lineOf(ref).extras.length ? (
-                    <Text variant="caption" color="muted">
-                      {lineOf(ref).extras.join(', ')}
-                    </Text>
-                  ) : null}
-                </Stack>
-                <AddButton
-                  label={lineOf(ref).label}
-                  quantity={quantity}
-                  onAdd={() => setQuantity(ref, 1)}
-                  onRemove={() => setQuantity(ref, -1)}
-                />
-              </Inline>
-            ))}
-            <FormField label="Your name" htmlFor="guest-name" required>
-              <Input
-                id="guest-name"
-                autoComplete="name"
-                value={profile.name}
-                maxLength={60}
-                onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))}
-              />
-            </FormField>
-            <FormField label="Phone number" htmlFor="guest-phone" required>
-              <Input
-                id="guest-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={profile.phone}
-                maxLength={15}
-                onChange={(e) => setProfile((p) => ({ ...p, phone: e.target.value }))}
-              />
-            </FormField>
-            {place.isError ? <Alert variant="danger">{messageOf(place.error)}</Alert> : null}
-            <Text variant="caption">
-              The total is shown once your order is placed. The cafe confirms it and prints the
-              kitchen ticket.
-            </Text>
-          </Stack>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            fullWidth
-            size="lg"
-            variant="brand"
-            loading={place.isPending}
-            disabled={!canOrder}
-            onClick={() => place.mutate()}
-          >
-            {`Place order · ${picked} ${itemsWord}`}
-          </Button>
-        </Modal.Footer>
-      </Modal>
-    </Box>
+    </>
   );
 }

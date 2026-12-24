@@ -27,3 +27,8 @@ export function orderTime(iso: string): string {
     minute: '2-digit',
   });
 }
+
+/** A section's dot and tile edge, by its place in the whole menu, as on the shop app's Sell screen. */
+export function toneClass(index: number): string {
+  return `guest-tone-${index % 6}`;
+}

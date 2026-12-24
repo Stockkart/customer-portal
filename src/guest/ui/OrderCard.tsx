@@ -121,7 +121,7 @@ export function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderC
               />
             ) : null}
             {order.status === 'AWAITING_PAYMENT' ? (
-              <Button size="lg" fullWidth variant="brand" loading={claiming} onClick={onPaid}>
+              <Button size="lg" fullWidth loading={claiming} onClick={onPaid}>
                 I have paid
               </Button>
             ) : null}

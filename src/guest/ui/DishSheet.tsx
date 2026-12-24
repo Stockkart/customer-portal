@@ -95,7 +95,7 @@ function GroupCard({ group, picked, onPick, plus }: GroupCardProps) {
               size="sm"
               aria-label={`Clear ${group.name}`}
               onClick={() => onPick([])}
-              style={{ color: 'var(--guest-red)' }}
+              style={{ color: 'var(--sk-color-accent-text)' }}
             >
               Clear
             </Button>
@@ -146,7 +146,7 @@ function GroupCard({ group, picked, onPick, plus }: GroupCardProps) {
             variant="ghost"
             size="sm"
             onClick={() => setExpanded((open) => !open)}
-            style={{ alignSelf: 'start', color: 'var(--guest-red)', padding: 0 }}
+            style={{ alignSelf: 'start', color: 'var(--sk-color-accent-text)', padding: 0 }}
           >
             {expanded ? 'see less' : `+${hidden} more`}
           </Button>
@@ -269,13 +269,7 @@ export function DishSheet({ qrToken, item, groups, onAdd, onClose }: DishSheetPr
               +
             </Button>
           </Inline>
-          <Button
-            fullWidth
-            size="lg"
-            variant="brand"
-            disabled={!complete}
-            onClick={() => onAdd(ref, quantity)}
-          >
+          <Button fullWidth size="lg" disabled={!complete} onClick={() => onAdd(ref, quantity)}>
             {total === null ? 'Add item' : `Add item ${menuPrice(total)}`}
           </Button>
         </Inline>

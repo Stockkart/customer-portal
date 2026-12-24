@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 
-const QUERY = '(min-width: 840px)';
+// The ui-kit AppShell turns its sidebar into a drawer at 768px and below.
+const QUERY = '(min-width: 769px)';
 
-/** True on a tablet or laptop: the menu then gets a category sidebar instead of the Menu button. */
+/** True on a tablet or laptop: the sidebar then stays open instead of being a drawer. */
 export function useWideScreen(): boolean {
   const [wide, setWide] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.(QUERY).matches,

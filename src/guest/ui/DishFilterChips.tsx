@@ -12,37 +12,39 @@ interface DishFilterChipsProps {
   /** Chips with a dish behind them; one that is already on stays, so it can be turned off. */
   available: DishFilter;
   onToggle: (key: keyof DishFilter) => void;
+  /** On the dark sidebar, not on the page. */
+  onRail?: boolean;
 }
 
-/** Veg / Non-veg / Bestseller toggles under the search box. */
-export function DishFilterChips({ filter, available, onToggle }: DishFilterChipsProps) {
+/** Veg / Non-veg / Bestseller toggles. */
+export function DishFilterChips({
+  filter,
+  available,
+  onToggle,
+  onRail = false,
+}: DishFilterChipsProps) {
   const shown = CHIPS.filter(({ key }) => available[key] || filter[key]);
   if (shown.length === 0) return null;
   return (
-    <Inline gap="sm" role="group" aria-label="Filter dishes" style={{ marginTop: 12 }}>
-      {shown.map(({ key, label }) => {
-        const on = filter[key];
-        return (
-          <Button
-            key={key}
-            variant="ghost"
-            size="sm"
-            aria-pressed={on}
-            onClick={() => onToggle(key)}
-            style={{
-              borderRadius: 'var(--sk-radius-full)',
-              minHeight: 36,
-              padding: '0 14px',
-              border: `1px solid ${on ? 'var(--guest-red)' : 'var(--sk-color-border-default)'}`,
-              background: on ? 'var(--sk-color-accent-soft)' : 'transparent',
-              color: on ? 'var(--sk-color-accent-text)' : 'var(--sk-color-text-secondary)',
-              fontWeight: on ? 600 : 400,
-            }}
-          >
-            {label}
-          </Button>
-        );
-      })}
+    <Inline
+      gap="xs"
+      flexWrap
+      role="group"
+      aria-label={onRail ? 'Filter dishes' : 'Filters that are on'}
+      className={`guest-filters${onRail ? ' guest-filters-rail' : ''}`}
+    >
+      {shown.map(({ key, label }) => (
+        <Button
+          key={key}
+          variant="outline"
+          size="sm"
+          className="guest-filter"
+          aria-pressed={filter[key]}
+          onClick={() => onToggle(key)}
+        >
+          {onRail ? label : `${label} ×`}
+        </Button>
+      ))}
     </Inline>
   );
 }

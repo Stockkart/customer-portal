@@ -16,6 +16,19 @@ TanStack Query and Vitest. It talks only to the API's public endpoints (`/api/pu
 
 There is no sign-in. Money is never computed here: every amount comes from the API.
 
+## Page layout
+
+One page, built like the StockKart shop app on a phone (`AppShell` and the cafe Sell screen):
+
+- **Sidebar** (`MenuSidebar`): search, filters and every menu section with its dish count. A fixed
+  column on a wide screen, a drawer behind the menu button at 768px and below.
+- **Menu tab**: dish tiles by section (`MenuItemCard`); tap a tile to add it.
+- **Order tab** (`OrderTab`): what is picked, name and phone, Place order, and the orders already
+  placed with their status. Each line's amount is the API's quote for that line; there is no cart
+  total before the order is placed because the API has no endpoint for one.
+
+Page styles are the `guest-*` classes in `app/styles.css`, on the ui-kit tokens only.
+
 ## Dish extras
 
 A dish with `extraGroupIds` (groups listed once in the menu's `extraGroups`) or more than one portion
