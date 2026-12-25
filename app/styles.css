@@ -166,7 +166,8 @@
 .guest-tabs > * {
   flex: 1;
 }
-.guest-tabs button {
+.guest-tabs button,
+.guest-order-type button {
   flex: 1;
 }
 .guest-panel {

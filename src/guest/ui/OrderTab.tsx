@@ -91,6 +91,7 @@ export function OrderTab({
             })}
             <Stack gap="md" padding="md">
               <SegmentedControl
+                className="guest-order-type"
                 aria-label="Dine in or take away"
                 value={orderType}
                 onChange={onOrderType}
