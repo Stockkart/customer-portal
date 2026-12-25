@@ -27,7 +27,8 @@ One page, built like the StockKart shop app on a phone (`AppShell` and the cafe 
 - **Menu tab**: All / Veg / Non-veg and dish tiles by section (`MenuItemCard`). Tap a tile to open the
   dish (`DishSheet`: photo, description, portions, extras); its + adds a plain dish straight away.
   A photo shows only when the menu's `photoUrl` has one and it loads.
-- **Order tab** (`OrderTab`): what is picked, name and phone, Place order, and the orders already
+- **Order tab** (`OrderTab`): what is picked, Dine in or Take away (Dine in again
+  after each order), name and phone, Place order, and the orders already
   placed with their status. Each line's amount is the API's quote for that line; there is no cart
   total before the order is placed because the API has no endpoint for one.
 

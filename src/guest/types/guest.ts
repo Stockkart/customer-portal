@@ -116,7 +116,11 @@ export interface GuestOrder {
   groupSecret: string | null;
 }
 
+/** Eaten at the table, or packed to go. */
+export type GuestOrderType = 'DINE_IN' | 'TAKE_AWAY';
+
 export interface GuestPlaceOrderInput {
+  orderType: GuestOrderType;
   name: string;
   phone: string;
   lines: { sellableRef: string; quantity: number; note?: string }[];

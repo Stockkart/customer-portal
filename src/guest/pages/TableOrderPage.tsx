@@ -25,7 +25,7 @@ import {
   saveSessionSecret,
 } from '../lib/guestStorage';
 import { cannotBeCompleted, groupsOf } from '../lib/menuChoices';
-import type { GuestMenu, GuestMenuItem } from '../types/guest';
+import type { GuestMenu, GuestMenuItem, GuestOrderType } from '../types/guest';
 import { MenuItemCard } from '../ui/MenuItemCard';
 import { MenuSidebar } from '../ui/MenuSidebar';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
@@ -62,6 +62,7 @@ export function TableOrderPage() {
   const [secret, setSecret] = useState<string | null>(() => readSessionSecret(qrToken));
   const [profile, setProfile] = useState(readGuestProfile);
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [orderType, setOrderType] = useState<GuestOrderType>('DINE_IN');
   const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<'menu' | 'order'>('menu');
   // Phone drawer. Null until first used, so the Menu pill takes focus only after a close.
@@ -147,6 +148,7 @@ export function TableOrderPage() {
     mutationFn: async () => {
       const key = (attemptKey.current ??= crypto.randomUUID());
       const input = {
+        orderType,
         name: profile.name.trim(),
         phone: profile.phone.trim(),
         lines: Object.entries(cart)
@@ -173,6 +175,7 @@ export function TableOrderPage() {
         setSecret(order.groupSecret);
       }
       setCart({});
+      setOrderType('DINE_IN');
       setNotice(`Order #${order.orderNo} placed.`);
       void queryClient.invalidateQueries({ queryKey: ['cafe-guest-orders'] });
     },
@@ -206,6 +209,11 @@ export function TableOrderPage() {
   const setQuantity = (ref: string, delta: number) => {
     attemptKey.current = null;
     setCart((c) => ({ ...c, [ref]: Math.max(0, Math.min(20, (c[ref] ?? 0) + delta)) }));
+  };
+  const chooseOrderType = (next: GuestOrderType) => {
+    // A retry under the old key would hand back the order as it was first sent.
+    attemptKey.current = null;
+    setOrderType(next);
   };
   const jumpTo = (index: number) => {
     setTab('menu');
@@ -288,6 +296,8 @@ export function TableOrderPage() {
               onChange={setQuantity}
               profile={profile}
               onProfile={setProfile}
+              orderType={orderType}
+              onOrderType={chooseOrderType}
               placing={place.isPending}
               error={place.isError ? messageOf(place.error) : null}
               onPlace={() => place.mutate()}

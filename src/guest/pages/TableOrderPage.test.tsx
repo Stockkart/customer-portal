@@ -147,6 +147,7 @@ describe('TableOrderPage', () => {
     const [token, input, key] = api.firstOrder.mock.calls[0];
     expect(token).toBe('tok1');
     expect(input).toEqual({
+      orderType: 'DINE_IN',
       name: 'Asha',
       phone: '9876543210',
       lines: [
@@ -244,6 +245,83 @@ describe('TableOrderPage', () => {
       expect(window.localStorage.getItem('stockkart.cafe.session.tok1')).toBe('secret-2'),
     );
     expect(await screen.findByText('Order #12 placed.')).toBeTruthy();
+  });
+
+  describe('dine in or take away', () => {
+    const choice = (name: string) =>
+      within(screen.getByRole('group', { name: 'Dine in or take away' })).getByRole('button', {
+        name,
+      });
+    const placeOrder = () => fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    const pickALatte = async () => {
+      window.localStorage.setItem(
+        'stockkart.cafe.guest',
+        JSON.stringify({ name: 'Asha', phone: '9876543210' }),
+      );
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+      openOrderTab();
+    };
+
+    it('is dine in unless the guest says otherwise', async () => {
+      await pickALatte();
+      expect(choice('Dine in').getAttribute('aria-pressed')).toBe('true');
+      placeOrder();
+      await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(1));
+      expect(api.firstOrder.mock.calls[0][1].orderType).toBe('DINE_IN');
+    });
+
+    it('sends take away, and the next order starts at dine in again', async () => {
+      await pickALatte();
+      fireEvent.click(choice('Take away'));
+      placeOrder();
+      await screen.findByText('Order #12 placed.');
+      expect(api.firstOrder.mock.calls[0][1].orderType).toBe('TAKE_AWAY');
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add one Latte' }));
+      openOrderTab();
+      expect(choice('Dine in').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('sends the choice in an open session, and again when that session had ended', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+      api.reorder.mockRejectedValue(new GuestApiError('Session closed', 410));
+      await pickALatte();
+      fireEvent.click(choice('Take away'));
+      placeOrder();
+      await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(1));
+      expect(api.reorder.mock.calls[0][1].orderType).toBe('TAKE_AWAY');
+      expect(api.firstOrder.mock.calls[0][1].orderType).toBe('TAKE_AWAY');
+    });
+
+    it('retries under the same key, but a changed choice is a new attempt', async () => {
+      api.firstOrder.mockRejectedValue(new GuestApiError('Could not reach the cafe.', 0));
+      await pickALatte();
+      const failedTimes = (n: number) =>
+        waitFor(() => {
+          expect(api.firstOrder).toHaveBeenCalledTimes(n);
+          expect(choice('Take away').hasAttribute('disabled')).toBe(false);
+        });
+      placeOrder();
+      await failedTimes(1);
+      placeOrder();
+      await failedTimes(2);
+      fireEvent.click(choice('Take away'));
+      placeOrder();
+      await failedTimes(3);
+      const keys = api.firstOrder.mock.calls.map((call) => call[2]);
+      expect(keys[1]).toBe(keys[0]);
+      expect(keys[2]).not.toBe(keys[0]);
+    });
+
+    it('cannot be changed while the order is being placed', async () => {
+      api.firstOrder.mockReturnValue(new Promise(() => undefined));
+      await pickALatte();
+      placeOrder();
+      await waitFor(() => expect(choice('Take away').hasAttribute('disabled')).toBe(true));
+      expect(choice('Dine in').hasAttribute('disabled')).toBe(true);
+    });
   });
 
   it('opens the table from a link with the shop name in it, by the token alone', async () => {
