@@ -7,12 +7,13 @@ import {
   FormField,
   Inline,
   Input,
+  SegmentedControl,
   Stack,
   Text,
 } from '@inventory-platform/ui-kit';
 import { describeLine } from '../lib/menuChoices';
 import type { GuestProfile } from '../lib/guestStorage';
-import type { GuestMenu } from '../types/guest';
+import type { GuestMenu, GuestOrderType } from '../types/guest';
 import { CartLine } from './CartLine';
 
 interface OrderTabProps {
@@ -22,6 +23,8 @@ interface OrderTabProps {
   onChange: (ref: string, delta: number) => void;
   profile: GuestProfile;
   onProfile: (profile: GuestProfile) => void;
+  orderType: GuestOrderType;
+  onOrderType: (orderType: GuestOrderType) => void;
   placing: boolean;
   /** Why the last attempt failed, in the API's words. */
   error: string | null;
@@ -39,6 +42,8 @@ export function OrderTab({
   onChange,
   profile,
   onProfile,
+  orderType,
+  onOrderType,
   placing,
   error,
   onPlace,
@@ -85,6 +90,17 @@ export function OrderTab({
               );
             })}
             <Stack gap="md" padding="md">
+              <SegmentedControl
+                className="guest-order-type"
+                aria-label="Dine in or take away"
+                value={orderType}
+                onChange={onOrderType}
+                disabled={placing}
+                options={[
+                  { value: 'DINE_IN', label: 'Dine in' },
+                  { value: 'TAKE_AWAY', label: 'Take away' },
+                ]}
+              />
               <FormField label="Your name" htmlFor="guest-name" required>
                 <Input
                   id="guest-name"
