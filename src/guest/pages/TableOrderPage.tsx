@@ -211,6 +211,7 @@ export function TableOrderPage() {
     setCart((c) => ({ ...c, [ref]: Math.max(0, Math.min(20, (c[ref] ?? 0) + delta)) }));
   };
   const chooseOrderType = (next: GuestOrderType) => {
+    if (next === orderType) return;
     // A retry under the old key would hand back the order as it was first sent.
     attemptKey.current = null;
     setOrderType(next);

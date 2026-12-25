@@ -315,6 +315,18 @@ describe('TableOrderPage', () => {
       expect(keys[2]).not.toBe(keys[0]);
     });
 
+    it('tapping the choice already made keeps the attempt, so a retry is not a second order', async () => {
+      api.firstOrder.mockRejectedValue(new GuestApiError('Could not reach the cafe.', 0));
+      await pickALatte();
+      placeOrder();
+      await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(choice('Dine in').hasAttribute('disabled')).toBe(false));
+      fireEvent.click(choice('Dine in'));
+      placeOrder();
+      await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(2));
+      expect(api.firstOrder.mock.calls[1][2]).toBe(api.firstOrder.mock.calls[0][2]);
+    });
+
     it('cannot be changed while the order is being placed', async () => {
       api.firstOrder.mockReturnValue(new Promise(() => undefined));
       await pickALatte();
