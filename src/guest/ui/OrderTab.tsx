@@ -26,6 +26,8 @@ interface OrderTabProps {
   orderType: GuestOrderType;
   onOrderType: (orderType: GuestOrderType) => void;
   placing: boolean;
+  /** The voucher box, placed above Place order. */
+  voucher: ReactNode;
   /** Why the last attempt failed, in the API's words. */
   error: string | null;
   onPlace: () => void;
@@ -45,6 +47,7 @@ export function OrderTab({
   orderType,
   onOrderType,
   placing,
+  voucher,
   error,
   onPlace,
   onShowMenu,
@@ -121,6 +124,7 @@ export function OrderTab({
                   onChange={(e) => onProfile({ ...profile, phone: e.target.value })}
                 />
               </FormField>
+              {voucher}
               <Text variant="caption" color="secondary">
                 Amounts above include GST. The total is shown once your order is placed. The cafe
                 confirms it and prints the kitchen ticket.

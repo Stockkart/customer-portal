@@ -31,6 +31,7 @@ import { MenuSidebar } from '../ui/MenuSidebar';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { OrderCard } from '../ui/OrderCard';
 import { OrderTab } from '../ui/OrderTab';
+import { VoucherField } from '../ui/VoucherField';
 import { FoodFilter } from '../ui/FoodFilter';
 import {
   NO_FILTER,
@@ -63,6 +64,7 @@ export function TableOrderPage() {
   const [profile, setProfile] = useState(readGuestProfile);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [orderType, setOrderType] = useState<GuestOrderType>('DINE_IN');
+  const [voucherCode, setVoucherCode] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<'menu' | 'order'>('menu');
   // Phone drawer. Null until first used, so the Menu pill takes focus only after a close.
@@ -144,17 +146,20 @@ export function TableOrderPage() {
     return () => observer.disconnect();
   }, [tab, shownSections]);
 
+  const orderInput = () => ({
+    orderType,
+    name: profile.name.trim(),
+    phone: profile.phone.trim(),
+    lines: Object.entries(cart)
+      .filter(([, quantity]) => quantity > 0)
+      .map(([sellableRef, quantity]) => ({ sellableRef, quantity })),
+    ...(voucherCode ? { voucherCode } : {}),
+  });
+
   const place = useMutation({
     mutationFn: async () => {
       const key = (attemptKey.current ??= crypto.randomUUID());
-      const input = {
-        orderType,
-        name: profile.name.trim(),
-        phone: profile.phone.trim(),
-        lines: Object.entries(cart)
-          .filter(([, quantity]) => quantity > 0)
-          .map(([sellableRef, quantity]) => ({ sellableRef, quantity })),
-      };
+      const input = orderInput();
       if (!secret) return cafeGuestApi.firstOrder(qrToken, input, key);
       try {
         return await cafeGuestApi.reorder(secret, input, key);
@@ -175,6 +180,7 @@ export function TableOrderPage() {
         setSecret(order.groupSecret);
       }
       setCart({});
+      setVoucherCode('');
       setOrderType('DINE_IN');
       setNotice(`Order #${order.orderNo} placed.`);
       void queryClient.invalidateQueries({ queryKey: ['cafe-guest-orders'] });
@@ -300,6 +306,20 @@ export function TableOrderPage() {
               orderType={orderType}
               onOrderType={chooseOrderType}
               placing={place.isPending}
+              voucher={
+                <VoucherField
+                  qrToken={qrToken}
+                  offers={data.offers ?? []}
+                  code={voucherCode}
+                  onCode={(next) => {
+                    attemptKey.current = null;
+                    place.reset();
+                    setVoucherCode(next);
+                  }}
+                  input={orderInput()}
+                  disabled={place.isPending}
+                />
+              }
               error={place.isError ? messageOf(place.error) : null}
               onPlace={() => place.mutate()}
               onShowMenu={() => openTab('menu')}
@@ -367,7 +387,7 @@ export function TableOrderPage() {
                   {data.offers.map((offer) => (
                     <Alert key={offer.code} variant="info">
                       <Text weight="semibold">{offer.text}</Text>
-                      <Text>Tell the cashier the code {offer.code}</Text>
+                      <Text>Apply {offer.code} on your order.</Text>
                     </Alert>
                   ))}
                 </Stack>

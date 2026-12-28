@@ -71,13 +71,20 @@ export interface GuestMenu {
   sections: GuestMenuSection[];
   /** Each group the dishes use, once. Absent from an older API. */
   extraGroups?: GuestExtraGroup[] | null;
-  /** Shop vouchers running now; the cashier applies them. Absent from an older API. */
+  /** Shop vouchers running now; the customer applies one. Absent from an older API. */
   offers?: GuestOffer[] | null;
 }
 
 export interface GuestOffer {
   code: string;
   text: string;
+}
+
+/** What a voucher would do to the picked order. */
+export interface GuestVoucherPreview {
+  code: string;
+  discount: number;
+  amount: number;
 }
 
 export interface GuestLineExtra {
@@ -111,6 +118,9 @@ export interface GuestOrder {
   tableName: string;
   status: GuestOrderStatus;
   lines: GuestOrderLine[];
+  /** The voucher on this order, already out of `amount`. */
+  voucherCode?: string | null;
+  voucherDiscount?: number | null;
   amount: number;
   paid: number;
   balance: number;
@@ -131,4 +141,5 @@ export interface GuestPlaceOrderInput {
   name: string;
   phone: string;
   lines: { sellableRef: string; quantity: number; note?: string }[];
+  voucherCode?: string;
 }

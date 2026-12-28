@@ -1,6 +1,12 @@
 import axios from 'axios';
 import type { ApiResponse } from '@inventory-platform/contracts';
-import type { GuestMenu, GuestOrder, GuestPlaceOrderInput, GuestQuote } from '../types/guest';
+import type {
+  GuestMenu,
+  GuestOrder,
+  GuestPlaceOrderInput,
+  GuestQuote,
+  GuestVoucherPreview,
+} from '../types/guest';
 
 /**
  * The guest page has no login, so it must not use the shared `apiClient`: that adds a bearer token
@@ -58,6 +64,10 @@ export const cafeGuestApi = {
         quantity,
       }),
     ),
+
+  /** What a voucher takes off the picked order; asking does not use it up. */
+  voucher: (qrToken: string, input: GuestPlaceOrderInput): Promise<GuestVoucherPreview> =>
+    call(axios.post(`${PUBLIC_BASE_URL}/t/${encodeURIComponent(qrToken)}/voucher`, input)),
 
   /** The first order opens the table session; its response carries the session secret. */
   firstOrder: (
