@@ -362,6 +362,16 @@ export function TableOrderPage() {
                   </Text>
                 </Box>
               ) : null}
+              {data.offers?.length ? (
+                <Stack gap="xs">
+                  {data.offers.map((offer) => (
+                    <Alert key={offer.code} variant="info">
+                      <Text weight="semibold">{offer.text}</Text>
+                      <Text>Tell the cashier the code {offer.code}</Text>
+                    </Alert>
+                  ))}
+                </Stack>
+              ) : null}
               {data.sections.map((section, index) =>
                 counts[index] > 0 ? (
                   <Box

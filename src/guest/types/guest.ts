@@ -71,6 +71,13 @@ export interface GuestMenu {
   sections: GuestMenuSection[];
   /** Each group the dishes use, once. Absent from an older API. */
   extraGroups?: GuestExtraGroup[] | null;
+  /** Shop vouchers running now; the cashier applies them. Absent from an older API. */
+  offers?: GuestOffer[] | null;
+}
+
+export interface GuestOffer {
+  code: string;
+  text: string;
 }
 
 export interface GuestLineExtra {

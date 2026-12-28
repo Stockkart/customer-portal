@@ -116,6 +116,14 @@ describe('TableOrderPage', () => {
     vi.clearAllMocks();
   });
 
+  it("shows the shop's offers with the code to tell the cashier", async () => {
+    api.menu.mockResolvedValue({ ...menu, offers: [{ code: 'DIWALI50', text: '₹50 off' }] });
+    renderPage();
+
+    expect(await screen.findByText('₹50 off')).toBeTruthy();
+    expect(screen.getByText(/DIWALI50/)).toBeTruthy();
+  });
+
   it('shows the menu with portions and sold-out items', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Brew Co' })).toBeTruthy();
