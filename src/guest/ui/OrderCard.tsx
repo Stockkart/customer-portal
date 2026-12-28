@@ -88,6 +88,11 @@ export function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderC
             ) : null}
           </Stack>
         ))}
+        {order.voucherCode ? (
+          <Text variant="caption">
+            Voucher {order.voucherCode}: {rupees(order.voucherDiscount ?? 0)} off
+          </Text>
+        ) : null}
         <Text>Total {rupees(order.amount)}</Text>
         {order.paid > 0 ? <Text variant="caption">Paid {rupees(order.paid)}</Text> : null}
         {order.soldOut && order.status !== 'REJECTED' ? (

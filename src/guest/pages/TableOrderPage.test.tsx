@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   orders: vi.fn(),
   paidClaim: vi.fn(),
   quote: vi.fn(),
+  voucher: vi.fn(),
 }));
 
 vi.mock('../api/cafe-guest.api', async (importOriginal) => ({
@@ -114,6 +115,45 @@ describe('TableOrderPage', () => {
     cleanup();
     window.localStorage.clear();
     vi.clearAllMocks();
+  });
+
+  it('lets the customer apply an offer and sends the code with the order', async () => {
+    api.menu.mockResolvedValue({ ...menu, offers: [{ code: 'DIWALI50', text: '₹50 off' }] });
+    api.voucher.mockResolvedValue({ code: 'DIWALI50', discount: 50, amount: 70 });
+    api.firstOrder.mockResolvedValue(order({ voucherCode: 'DIWALI50', voucherDiscount: 50 }));
+    api.orders.mockResolvedValue([order({ voucherCode: 'DIWALI50', voucherDiscount: 50 })]);
+    localStorage.setItem(
+      'stockkart.cafe.guest',
+      JSON.stringify({ name: 'Asha', phone: '9876543210' }),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one Latte' }));
+    openOrderTab();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply DIWALI50' }));
+
+    expect(await screen.findByText('DIWALI50 applied: ₹50.00 off. You pay ₹70.00.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(api.firstOrder).toHaveBeenCalled());
+    expect(api.firstOrder.mock.calls[0][1].voucherCode).toBe('DIWALI50');
+    expect(await screen.findByText('Voucher DIWALI50: ₹50.00 off')).toBeTruthy();
+  });
+
+  it('shows why a typed code was refused and lets it be removed', async () => {
+    api.menu.mockResolvedValue(menu);
+    api.voucher.mockRejectedValue(new GuestApiError('No voucher with this code', 400));
+    localStorage.setItem(
+      'stockkart.cafe.guest',
+      JSON.stringify({ name: 'Asha', phone: '9876543210' }),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one Latte' }));
+    openOrderTab();
+    fireEvent.change(screen.getByLabelText('Voucher code'), { target: { value: 'nope' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(await screen.findByText('No voucher with this code')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove voucher' }));
+    expect(screen.queryByText('No voucher with this code')).toBeNull();
   });
 
   it('shows the menu with portions and sold-out items', async () => {
