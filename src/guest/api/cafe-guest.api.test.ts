@@ -60,3 +60,36 @@ describe('guestPhotoSrc', () => {
     expect(guestPhotoSrc(value)).toBeNull();
   });
 });
+
+describe('a refused call', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const refuse = (response?: { status: number; data: unknown }) =>
+    vi.spyOn(axios, 'post').mockRejectedValue({ isAxiosError: true, response });
+
+  it('shows the reason the API gave', async () => {
+    const reason = 'This customer has already used this voucher';
+    refuse({ status: 400, data: { success: false, data: { message: reason }, error: reason } });
+
+    await expect(cafeGuestApi.quote('t', 'menu:tea', 1)).rejects.toMatchObject({
+      message: reason,
+      status: 400,
+    });
+  });
+
+  it('says the cafe was not reached only when there was no answer', async () => {
+    refuse();
+
+    await expect(cafeGuestApi.quote('t', 'menu:tea', 1)).rejects.toThrow(
+      'Could not reach the cafe',
+    );
+  });
+
+  it('does not blame the connection for an answer with no reason', async () => {
+    refuse({ status: 502, data: '<html>Bad gateway</html>' });
+
+    await expect(cafeGuestApi.quote('t', 'menu:tea', 1)).rejects.toThrow(
+      'Something went wrong. Try again.',
+    );
+  });
+});
