@@ -117,6 +117,8 @@ export interface GuestOrder {
   orderNo: number;
   tableName: string;
   status: GuestOrderStatus;
+  /** The cafe has handed the food over. Absent from an older API. */
+  delivered?: boolean;
   lines: GuestOrderLine[];
   /** The voucher on this order, already out of `amount`. */
   voucherCode?: string | null;

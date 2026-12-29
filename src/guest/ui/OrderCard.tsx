@@ -8,7 +8,7 @@ import {
   Text,
   type BadgeVariant,
 } from '@inventory-platform/ui-kit';
-import { STATUS_LABEL, rupees, orderTime } from '../lib/guestView';
+import { statusLabel, rupees, orderTime } from '../lib/guestView';
 import type { GuestMenu, GuestOrder, GuestOrderStatus } from '../types/guest';
 
 function statusVariant(status: GuestOrderStatus): BadgeVariant {
@@ -51,7 +51,7 @@ export function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderC
             ) : null}
           </Stack>
           <Stack gap="xs" align="end">
-            <Badge variant={statusVariant(order.status)}>{STATUS_LABEL[order.status]}</Badge>
+            <Badge variant={statusVariant(order.status)}>{statusLabel(order)}</Badge>
             {showUpi && menu.upiId ? (
               <Box
                 px="sm"
