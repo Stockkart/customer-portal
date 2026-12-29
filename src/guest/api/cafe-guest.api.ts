@@ -37,10 +37,14 @@ async function call<T>(work: Promise<{ data: ApiResponse<T> }>): Promise<T> {
     return (await work).data.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
-      const message = (error.response?.data as { message?: string } | undefined)?.message;
+      const { response } = error;
+      // A refusal carries its reason in `error`, not in `message`.
+      const body = response?.data as { error?: string; message?: string } | undefined;
       throw new GuestApiError(
-        message || 'Could not reach the cafe. Check your connection and try again.',
-        error.response?.status ?? 0,
+        response
+          ? body?.error || body?.message || 'Something went wrong. Try again.'
+          : 'Could not reach the cafe. Check your connection and try again.',
+        response?.status ?? 0,
       );
     }
     throw error;
