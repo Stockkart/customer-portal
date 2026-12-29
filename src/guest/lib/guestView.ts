@@ -1,4 +1,4 @@
-import type { GuestOrderStatus } from '../types/guest';
+import type { GuestOrder, GuestOrderStatus } from '../types/guest';
 
 /** Display only: every amount is computed by the server. */
 export function rupees(amount: number): string {
@@ -12,6 +12,12 @@ export const STATUS_LABEL: Record<GuestOrderStatus, string> = {
   SENT: 'Sent to kitchen',
   REJECTED: 'Rejected',
 };
+
+/** A sent order is cooking until the cafe marks it delivered; an older API does not say. */
+export function statusLabel(order: Pick<GuestOrder, 'status' | 'delivered'>): string {
+  if (order.status !== 'SENT' || order.delivered === undefined) return STATUS_LABEL[order.status];
+  return order.delivered ? 'Delivered' : 'Cooking';
+}
 
 /** Menu price as shown on the card: whole rupees without ".00" (display only, the server's number). */
 export function menuPrice(amount: number): string {
