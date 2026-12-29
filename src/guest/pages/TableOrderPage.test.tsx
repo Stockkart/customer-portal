@@ -287,6 +287,25 @@ describe('TableOrderPage', () => {
     expect(await screen.findByText('Order #12 placed.')).toBeTruthy();
   });
 
+  it('keeps the new key when the re-placed order gets no answer, so a retry is not a second order', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+    window.localStorage.setItem(
+      'stockkart.cafe.guest',
+      JSON.stringify({ name: 'Asha', phone: '9876543210' }),
+    );
+    api.reorder.mockRejectedValue(new GuestApiError('Session closed', 410));
+    api.firstOrder.mockRejectedValueOnce(new GuestApiError('Could not reach the cafe.', 0));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one Latte' }));
+    openOrderTab();
+    fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await screen.findByText('Could not reach the cafe.');
+    fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+
+    await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(2));
+    expect(api.firstOrder.mock.calls[1][2]).toBe(api.firstOrder.mock.calls[0][2]);
+  });
+
   describe('dine in or take away', () => {
     const choice = (name: string) =>
       within(screen.getByRole('group', { name: 'Dine in or take away' })).getByRole('button', {

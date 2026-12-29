@@ -177,7 +177,7 @@ export function TableOrderPage() {
         // order was made, so the same lines go in as the first order of a new session, under a
         // new key; otherwise the guest's order would vanish behind a "session ended" notice.
         forgetSession();
-        return cafeGuestApi.firstOrder(qrToken, input, crypto.randomUUID());
+        return cafeGuestApi.firstOrder(qrToken, input, (attemptKey.current = crypto.randomUUID()));
       }
     },
     onSuccess: (order) => {
