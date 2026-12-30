@@ -73,6 +73,8 @@ export interface GuestMenu {
   extraGroups?: GuestExtraGroup[] | null;
   /** Shop vouchers running now; the customer applies one. Absent from an older API. */
   offers?: GuestOffer[] | null;
+  /** One customer per table and somebody has it. Absent from an older API. */
+  tableTaken?: boolean;
 }
 
 export interface GuestOffer {

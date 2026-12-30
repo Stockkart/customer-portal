@@ -115,14 +115,22 @@ export function TableOrderPage() {
     retry: false,
   });
 
+  // Also reads the menu again: `tableTaken` from before may be about the session that just ended.
+  const forgetSession = useCallback(() => {
+    clearSessionSecret(qrToken);
+    setSecret(null);
+    const queryKey = ['cafe-guest-menu', qrToken];
+    queryClient.setQueryData<GuestMenu>(queryKey, (old) => old && { ...old, tableTaken: false });
+    void queryClient.invalidateQueries({ queryKey });
+  }, [qrToken, queryClient]);
+
   useEffect(() => {
     // 410: the cashier closed the session. Forget it; the next order opens a new one.
     if (orders.error instanceof GuestApiError && orders.error.status === 410) {
-      clearSessionSecret(qrToken);
-      setSecret(null);
+      forgetSession();
       setNotice('Your table session has ended. You can order again.');
     }
-  }, [orders.error, qrToken]);
+  }, [orders.error, forgetSession]);
 
   const sections = menu.data?.sections ?? [];
   const available = filtersWorthShowing(sections.flatMap((section) => section.items));
@@ -168,8 +176,8 @@ export function TableOrderPage() {
         // The cashier ended this session while the guest was choosing. The 410 came before any
         // order was made, so the same lines go in as the first order of a new session, under a
         // new key; otherwise the guest's order would vanish behind a "session ended" notice.
-        clearSessionSecret(qrToken);
-        return cafeGuestApi.firstOrder(qrToken, input, crypto.randomUUID());
+        forgetSession();
+        return cafeGuestApi.firstOrder(qrToken, input, (attemptKey.current = crypto.randomUUID()));
       }
     },
     onSuccess: (order) => {
@@ -187,8 +195,7 @@ export function TableOrderPage() {
     },
     onError: (error) => {
       if (error instanceof GuestApiError && error.status === 410) {
-        clearSessionSecret(qrToken);
-        setSecret(null);
+        forgetSession();
         attemptKey.current = null;
       }
     },
@@ -200,7 +207,7 @@ export function TableOrderPage() {
   });
 
   if (menu.isPending) return <CenteredLoader />;
-  if (menu.isError || !menu.data) {
+  if (!menu.data) {
     return (
       <Box padding="lg">
         <Alert variant="warning">
@@ -288,6 +295,12 @@ export function TableOrderPage() {
               ]}
             />
           </Box>
+
+          {data.tableTaken && !secret ? (
+            <Box mb="sm">
+              <Alert variant="warning">This table is already taken. Please ask the staff.</Alert>
+            </Box>
+          ) : null}
 
           {notice ? (
             <Box mb="sm">

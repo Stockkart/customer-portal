@@ -287,6 +287,25 @@ describe('TableOrderPage', () => {
     expect(await screen.findByText('Order #12 placed.')).toBeTruthy();
   });
 
+  it('keeps the new key when the re-placed order gets no answer, so a retry is not a second order', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+    window.localStorage.setItem(
+      'stockkart.cafe.guest',
+      JSON.stringify({ name: 'Asha', phone: '9876543210' }),
+    );
+    api.reorder.mockRejectedValue(new GuestApiError('Session closed', 410));
+    api.firstOrder.mockRejectedValueOnce(new GuestApiError('Could not reach the cafe.', 0));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one Latte' }));
+    openOrderTab();
+    fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await screen.findByText('Could not reach the cafe.');
+    fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+
+    await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(2));
+    expect(api.firstOrder.mock.calls[1][2]).toBe(api.firstOrder.mock.calls[0][2]);
+  });
+
   describe('dine in or take away', () => {
     const choice = (name: string) =>
       within(screen.getByRole('group', { name: 'Dine in or take away' })).getByRole('button', {
@@ -736,6 +755,93 @@ describe('TableOrderPage', () => {
     api.menu.mockRejectedValue(new GuestApiError('Not found', 404));
     renderPage();
     expect(await screen.findByText(/not taking orders/)).toBeTruthy();
+  });
+
+  describe('a table that is already taken', () => {
+    const TAKEN = 'This table is already taken. Please ask the staff.';
+    const taken = { ...menu, tableTaken: true };
+    const pickALatte = async () => {
+      window.localStorage.setItem(
+        'stockkart.cafe.guest',
+        JSON.stringify({ name: 'Asha', phone: '9876543210' }),
+      );
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: 'Add one Latte' }));
+      openOrderTab();
+    };
+    const placeOrder = () => fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+
+    it('says so up front to a phone with no session, and still lets it order', async () => {
+      api.menu.mockResolvedValue(taken);
+      await pickALatte();
+      expect(screen.getByText(TAKEN)).toBeTruthy();
+      placeOrder();
+      await screen.findByText('Order #12 placed.');
+      expect(screen.queryByText(TAKEN)).toBeNull();
+    });
+
+    it('says nothing to a phone that has a session', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+      api.menu.mockResolvedValue(taken);
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      expect(screen.queryByText(TAKEN)).toBeNull();
+    });
+
+    it("shows the API's refusal and keeps the cart", async () => {
+      api.firstOrder.mockRejectedValue(new GuestApiError(TAKEN, 409));
+      await pickALatte();
+      placeOrder();
+      expect(await screen.findByText(TAKEN)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Place order · 1 item' })).toBeTruthy();
+    });
+
+    it('forgets an ended session when the new one is then refused', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+      api.reorder.mockRejectedValue(new GuestApiError('Session closed', 410));
+      api.firstOrder.mockRejectedValue(new GuestApiError(TAKEN, 409));
+      await pickALatte();
+      placeOrder();
+      expect(await screen.findByText(TAKEN)).toBeTruthy();
+      placeOrder();
+      await waitFor(() => expect(api.firstOrder).toHaveBeenCalledTimes(2));
+      expect(api.reorder).toHaveBeenCalledTimes(1);
+    });
+
+    describe('when the session ends', () => {
+      beforeEach(() => {
+        window.localStorage.setItem('stockkart.cafe.session.tok1', 'old');
+        api.orders.mockRejectedValue(new GuestApiError('Session closed', 410));
+      });
+
+      it('reads the menu again and drops a taken answer from before', async () => {
+        api.menu.mockResolvedValueOnce(taken);
+        renderPage();
+        await screen.findByText(/session has ended/);
+        await waitFor(() => expect(api.menu).toHaveBeenCalledTimes(2));
+        expect(screen.queryByText(TAKEN)).toBeNull();
+      });
+
+      it('says the table is taken when the new read says so', async () => {
+        api.menu.mockResolvedValueOnce(menu).mockResolvedValue(taken);
+        renderPage();
+        expect(await screen.findByText(TAKEN)).toBeTruthy();
+      });
+
+      it('keeps the menu, without the old notice, when the new read fails', async () => {
+        api.menu
+          .mockResolvedValueOnce(taken)
+          .mockRejectedValue(new GuestApiError('Could not reach the cafe.', 0));
+        renderPage();
+        await screen.findByText(/session has ended/);
+        await waitFor(() => expect(api.menu).toHaveBeenCalledTimes(2));
+        // Let the failed read reach the page.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(screen.getByText('Latte')).toBeTruthy();
+        expect(screen.queryByText(/not taking orders/)).toBeNull();
+        expect(screen.queryByText(TAKEN)).toBeNull();
+      });
+    });
   });
 
   describe('filters', () => {
