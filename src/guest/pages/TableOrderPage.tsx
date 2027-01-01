@@ -556,6 +556,21 @@ export function TableOrderPage() {
                 <ChevronRight size={18} aria-hidden="true" />
               </Inline>
             </Button>
+          ) : placed.length ? (
+            // Once the cart is empty there is no Order tab on a phone: this is the way back.
+            <Button
+              size="lg"
+              className="guest-cart-bar guest-orders-bar"
+              onClick={() => openTab('order')}
+            >
+              <Text as="span" className="guest-cart-count">
+                {`${placed.length} ${placed.length === 1 ? 'order' : 'orders'} placed`}
+              </Text>
+              <Inline as="span" gap="xs" align="center">
+                Your orders
+                <ChevronRight size={18} aria-hidden="true" />
+              </Inline>
+            </Button>
           ) : null}
         </Box>
       ) : null}

@@ -1079,3 +1079,12 @@ input[type='number']::-webkit-inner-spin-button {
     scroll-padding: 0 var(--sk-space-md);
   }
 }
+
+/* The way back to placed orders: the same bar in the dark, not green (nothing new to send). */
+@media (max-width: 768px) {
+  .guest-bottom .guest-orders-bar.guest-orders-bar,
+  .guest-bottom .guest-orders-bar.guest-orders-bar:hover:not(:disabled) {
+    background: var(--sk-color-bg-inverse);
+    color: var(--sk-color-text-inverse);
+  }
+}

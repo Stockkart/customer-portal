@@ -215,6 +215,23 @@ describe('TableOrderPage', () => {
     ).toBe(true);
   });
 
+  it('offers the way back to placed orders from the menu once the cart is empty', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+    api.orders.mockResolvedValue([order()]);
+    renderPage();
+    await screen.findByRole('heading', { name: 'Brew Co' });
+
+    fireEvent.click(await screen.findByRole('button', { name: /1 order placed/ }));
+
+    expect(await screen.findByRole('region', { name: 'Your orders' })).toBeTruthy();
+  });
+
+  it('shows no orders bar before anything is placed', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Brew Co' });
+    expect(screen.queryByRole('button', { name: /order placed|orders placed/ })).toBeNull();
+  });
+
   it('shows the server amounts, the UPI id and an I have paid button for an unpaid order', async () => {
     window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
     api.orders.mockResolvedValue([order()]);
