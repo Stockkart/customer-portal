@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams } from 'react-router';
-import { ChevronLeft, ChevronRight, Menu, Search } from 'lucide-react';
+import { BadgePercent, ChevronLeft, ChevronRight, Menu, Search } from 'lucide-react';
 import { useSidebarSwipe } from '@inventory-platform/shell';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -460,14 +460,27 @@ export function TableOrderPage() {
                 </Box>
               ) : null}
               {data.offers?.length ? (
-                <Stack gap="xs">
+                <Box as="ul" aria-label="Offers" className="guest-offers">
                   {data.offers.map((offer) => (
-                    <Alert key={offer.code} variant="info">
-                      <Text weight="semibold">{offer.text}</Text>
-                      <Text>Apply {offer.code} on your order.</Text>
-                    </Alert>
+                    <Box as="li" key={offer.code} className="guest-offer">
+                      <Box as="span" className="guest-offer-icon">
+                        <BadgePercent size={18} aria-hidden="true" />
+                      </Box>
+                      <Box as="span" className="guest-offer-text">
+                        <Text as="span" weight="semibold" className="guest-offer-title">
+                          {offer.text}
+                        </Text>
+                        <Text as="span" className="guest-offer-code">
+                          Use{' '}
+                          <Text as="span" weight="bold" className="guest-offer-chip">
+                            {offer.code}
+                          </Text>{' '}
+                          on your order
+                        </Text>
+                      </Box>
+                    </Box>
                   ))}
-                </Stack>
+                </Box>
               ) : null}
               {data.sections.map((section, index) =>
                 counts[index] > 0 ? (
