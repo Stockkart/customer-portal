@@ -1,3 +1,4 @@
+import { Minus, Plus } from 'lucide-react';
 import { Box, Button, Text } from '@inventory-platform/ui-kit';
 
 interface AddButtonProps {
@@ -26,7 +27,7 @@ export function AddButton({ label, quantity, onAdd, onRemove, customizable }: Ad
             aria-label={customizable ? `Change ${label}` : `Remove one ${label}`}
             onClick={onRemove}
           >
-            −
+            <Minus size={16} strokeWidth={2.5} aria-hidden="true" />
           </Button>
           <Text as="span" weight="semibold" aria-label={`${label} quantity`}>
             {quantity}
@@ -35,7 +36,7 @@ export function AddButton({ label, quantity, onAdd, onRemove, customizable }: Ad
       ) : null}
       {/* The same button before and after the first tap, so keyboard focus stays on it. */}
       <Button size="lg" variant="ghost" aria-label={addLabel} onClick={onAdd}>
-        +
+        <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
       </Button>
     </Box>
   );

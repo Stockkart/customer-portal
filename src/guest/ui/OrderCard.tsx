@@ -22,11 +22,10 @@ interface OrderCardProps {
   order: GuestOrder;
   menu: GuestMenu;
   claiming: boolean;
-  claimFailed: boolean;
   onPaid: () => void;
 }
 
-export function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderCardProps) {
+export function OrderCard({ order, menu, claiming, onPaid }: OrderCardProps) {
   const owes = order.balance > 0 && order.status !== 'REJECTED';
   const showUpi = owes && Boolean(menu.upiId || menu.upiQrImageUrl);
   return (
@@ -129,11 +128,6 @@ export function OrderCard({ order, menu, claiming, claimFailed, onPaid }: OrderC
               <Button size="lg" fullWidth loading={claiming} onClick={onPaid}>
                 I have paid
               </Button>
-            ) : null}
-            {claimFailed ? (
-              <Alert variant="danger">
-                We could not tell the cafe you paid. Check your connection and tap again.
-              </Alert>
             ) : null}
           </Stack>
         ) : null}
