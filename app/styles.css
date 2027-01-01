@@ -106,12 +106,55 @@
 }
 
 /* Filters */
-.guest-food-filter.guest-food-filter {
+.guest-food-filter {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   margin-top: 0.6rem;
 }
-.guest-food-filter button {
-  flex: 1;
+.guest-food-filter .guest-food-pill.guest-food-pill,
+.guest-food-filter .guest-food-pill.guest-food-pill:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: var(--sk-radius-full);
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.guest-food-filter .guest-food-pill.guest-food-pill:focus-visible {
+  outline: 2px solid var(--sk-color-highlight);
+  outline-offset: 2px;
+}
+.guest-food-filter .guest-food-pill-all.guest-food-pill-all[aria-pressed='true'],
+.guest-food-filter
+  .guest-food-pill-all.guest-food-pill-all[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--sk-color-bg-inverse);
+  background: var(--sk-color-bg-inverse);
+  color: var(--sk-color-text-inverse);
+}
+.guest-food-filter .guest-food-pill-veg.guest-food-pill-veg[aria-pressed='true'],
+.guest-food-filter
+  .guest-food-pill-veg.guest-food-pill-veg[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--sk-color-success);
+  background: var(--sk-color-success-soft);
+  color: var(--sk-color-success-text);
+  font-weight: 600;
+}
+.guest-food-filter .guest-food-pill-nonVeg.guest-food-pill-nonVeg[aria-pressed='true'],
+.guest-food-filter
+  .guest-food-pill-nonVeg.guest-food-pill-nonVeg[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--sk-color-danger);
+  background: var(--sk-color-danger-soft);
+  color: var(--sk-color-danger-text);
+  font-weight: 600;
 }
 .guest-filter.guest-filter {
   margin-top: 0.6rem;
@@ -178,27 +221,13 @@
 }
 
 @media (max-width: 768px) {
-  /* Beside a photo the veg mark goes above the name, so a long word still fits on a small tile. */
-  .guest-tile-name.guest-tile-name:has(.guest-tile-photo) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 56px;
-    grid-template-rows: auto 1fr;
-    gap: 0.25rem 0.4rem;
-  }
-  .guest-tile-name > * {
-    grid-column: 1;
-  }
-  .guest-tile-name > .guest-tile-photo {
-    grid-area: 1 / 2 / span 2;
-  }
   /* Room to scroll the last dishes clear of the Menu pill. */
   .guest-main .guest-catalog {
     padding-bottom: 5rem;
   }
 }
 @media (min-width: 769px) {
-  .guest-tabs > *,
-  .guest-food-filter.guest-food-filter {
+  .guest-tabs > * {
     flex: 0 1 22rem;
     max-width: 22rem;
   }
@@ -386,7 +415,15 @@
 .guest-tile-foot .guest-stepper {
   display: grid;
 }
+.guest-stepper > span {
+  line-height: 1;
+}
 .guest-stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  height: 100%;
   padding: 0;
   border-radius: 0;
   background: var(--sk-color-bg-muted);
@@ -426,6 +463,72 @@
   min-width: 5rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+/* Checkout: the picked dishes, then one small card per question, then Place order. */
+.guest-checkout {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+}
+.guest-card {
+  padding: var(--sk-space-md);
+}
+.guest-card-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--sk-color-text-primary);
+}
+.guest-card-title-text {
+  font: inherit;
+  color: inherit;
+}
+.guest-card .guest-card-title-text {
+  margin: 0;
+}
+.guest-add-more.guest-add-more {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 3rem;
+  padding: 0 var(--sk-space-md);
+  border-radius: 0;
+  color: var(--sk-color-success-text);
+  font-weight: 600;
+}
+.guest-order-note {
+  padding: 0 0.25rem;
+  color: var(--sk-color-text-secondary);
+}
+.guest-order-note svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.guest-place-hint {
+  text-align: center;
+}
+.guest-order-type.guest-order-type {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.guest-order-type.guest-order-type button {
+  min-height: 2.75rem;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: 12px;
+  background: var(--sk-color-bg-elevated);
+  color: var(--sk-color-text-primary);
+  box-shadow: none;
+  font-weight: 500;
+}
+.guest-order-type.guest-order-type button[aria-pressed='true'] {
+  border-color: var(--sk-color-success);
+  background: var(--sk-color-success-soft);
+  color: var(--sk-color-success-text);
+  font-weight: 700;
 }
 /* Place order stays in reach at the bottom of the screen, like the Sell screen's pay bar. */
 .guest-panel-foot {
@@ -479,4 +582,357 @@ input[type='number']::-webkit-outer-spin-button,
 input[type='number']::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* ---- Phone layout (cafe guest mobile UI): one list like a food app, a bar at the bottom. ---- */
+.guest-chips {
+  display: none;
+}
+.guest-back.guest-back,
+.guest-cart-bar {
+  display: none;
+}
+@media (max-width: 768px) {
+  .guest-main {
+    padding-bottom: 6rem;
+  }
+  /* The bottom bar opens the order, and Back to menu closes it: no switch on top. */
+  .guest-tabs {
+    display: none;
+  }
+  .guest-header .guest-header-table,
+  .guest-header p {
+    font-weight: 600;
+    color: var(--sk-color-accent-text);
+  }
+
+  .guest-panel.guest-catalog {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    padding: 0;
+  }
+
+  /* Search, All / Veg / Non-veg and the section chips stay under the header. */
+  .guest-toolbar {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: calc(-1 * var(--sk-space-md)) calc(-1 * var(--sk-space-md)) 0;
+    padding: 0.5rem var(--sk-space-md) 0.6rem;
+    background: var(--sk-color-bg-canvas);
+    box-shadow: 0 1px 0 var(--sk-color-border-default);
+  }
+  .guest-toolbar .guest-search {
+    padding-top: 0;
+  }
+  .guest-toolbar .guest-search svg {
+    bottom: 0.875rem;
+  }
+  .guest-toolbar .guest-search input {
+    min-height: 2.75rem;
+    border-color: transparent;
+    border-radius: 12px;
+    background: var(--sk-color-bg-surface);
+  }
+  .guest-toolbar .guest-search input:focus {
+    border-color: var(--sk-color-border-strong);
+    background: var(--sk-color-bg-elevated);
+  }
+  .guest-toolbar .guest-food-filter {
+    margin-top: 0;
+  }
+  /* Section tabs: text with a line under the one on screen, set apart from the filter pills. */
+  .guest-chips {
+    display: flex;
+    gap: 1.25rem;
+    margin: 0.15rem calc(-1 * var(--sk-space-md)) -0.6rem;
+    padding: 0 var(--sk-space-md);
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-top: 1px solid var(--sk-color-border-default);
+  }
+  .guest-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .guest-chip.guest-chip {
+    flex: 0 0 auto;
+    min-height: 2.6rem;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--sk-color-text-secondary);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .guest-chip.guest-chip:hover:not(:disabled) {
+    background: none;
+    color: var(--sk-color-text-primary);
+  }
+  .guest-chip.guest-chip[aria-current] {
+    border-bottom-color: var(--sk-color-text-primary);
+    color: var(--sk-color-text-primary);
+    font-weight: 700;
+  }
+  .guest-chip .guest-title {
+    color: inherit;
+  }
+
+  /* Sections as headings over a list of dishes. */
+  .guest-section {
+    scroll-margin-top: calc(var(--header-height) + 8.5rem);
+  }
+  .guest-section-head {
+    padding: 1.4rem 0 0.25rem;
+  }
+  .guest-section-head::before {
+    display: none;
+  }
+  .guest-section-head .guest-title {
+    font-size: 1.1875rem;
+    letter-spacing: -0.01em;
+  }
+  .guest-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* One dish a row: words on the left, photo and ADD on the right. */
+  .guest-tile {
+    min-height: 7.5rem;
+    border: 0;
+    border-bottom: 1px dashed var(--sk-color-border-default);
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .guest-tile .guest-tile-tap {
+    min-height: 7.5rem;
+    padding: 1rem 7.5rem 1rem 0;
+    gap: 0.3rem;
+  }
+  .guest-tile-name .guest-title {
+    font-size: 1rem;
+  }
+  .guest-tile .guest-tile-price {
+    font-size: 1rem;
+  }
+  .guest-tile-meta {
+    order: -1;
+    min-height: 0;
+    margin-top: 0;
+    padding-right: 0;
+  }
+  .guest-tile-photo {
+    position: absolute;
+    top: 1rem;
+    right: 0;
+    width: 6.5rem;
+    height: 6.5rem;
+    border-radius: 16px;
+  }
+  .guest-tile-off {
+    opacity: 0.55;
+  }
+
+  /* ADD sits under the photo, or alone on the right. */
+  .guest-tile-foot,
+  .guest-tile-foot:has(.guest-add) {
+    position: absolute;
+    top: 2.25rem;
+    right: 0.5rem;
+    bottom: auto;
+    width: 5.5rem;
+    padding: 0;
+  }
+  .guest-tile-has-photo .guest-tile-foot,
+  .guest-tile-has-photo .guest-tile-foot:has(.guest-add) {
+    top: 6.15rem;
+  }
+  .guest-tile-foot .guest-add button,
+  .guest-tile-foot .guest-stepper {
+    width: 100%;
+    height: 2.4rem;
+    border: 1px solid var(--sk-color-border-strong);
+    border-radius: 10px;
+    background: var(--sk-color-bg-surface);
+    box-shadow: var(--sk-shadow-md);
+  }
+  .guest-tile-foot .guest-add button {
+    font-size: 0;
+    color: var(--sk-color-success-text);
+  }
+  /* The ADD label replaces the + icon until the dish is picked. */
+  .guest-tile-foot .guest-add button svg {
+    display: none;
+  }
+  .guest-tile-foot .guest-add button::before {
+    content: 'ADD';
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .guest-tile-foot .guest-stepper {
+    grid-template-columns: 1.8rem 1fr 1.8rem;
+    border-color: var(--sk-color-success);
+    background: var(--sk-color-success-soft);
+  }
+  .guest-tile-foot .guest-stepper button {
+    height: 100%;
+    background: none;
+    color: var(--sk-color-success-text);
+    font-size: 1.1rem;
+  }
+  .guest-tile-foot .guest-stepper > span {
+    color: var(--sk-color-success-text);
+  }
+  .guest-tile-foot .badge,
+  .guest-tile-foot > span {
+    justify-self: center;
+  }
+
+  /* The bottom bar: Menu sections, and once something is picked, the way to the order. */
+  .guest-bottom {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    z-index: 100;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+  .guest-bottom > * {
+    pointer-events: auto;
+  }
+  .guest-bottom .guest-menu-pill.guest-menu-pill {
+    position: static;
+    flex: 0 0 auto;
+  }
+  .guest-cart-bar.guest-cart-bar {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: space-between;
+    min-height: 3rem;
+    padding: 0 1.1rem;
+    border-radius: 14px;
+    background: var(--sk-color-success);
+    color: var(--sk-color-text-inverse);
+    box-shadow: var(--sk-shadow-lg);
+    font-weight: 700;
+  }
+  /* Beat the kit's solid hover (three classes), which sticks after a tap on phones. */
+  .guest-bottom .guest-cart-bar.guest-cart-bar:hover:not(:disabled) {
+    background: var(--sk-color-success);
+    filter: brightness(0.95);
+  }
+  .guest-cart-bar .guest-cart-count {
+    color: inherit;
+    font-weight: 600;
+  }
+  .guest-cart-bar > * {
+    white-space: nowrap;
+  }
+
+  /* Order view. */
+  .guest-back.guest-back {
+    display: inline-flex;
+    margin: -0.5rem 0 0.25rem -0.5rem;
+    font-weight: 600;
+  }
+  .guest-order .guest-panel {
+    border-radius: 16px;
+  }
+  .guest-order .guest-panel-head {
+    padding: 0.85rem var(--sk-space-md);
+  }
+  .guest-order {
+    padding-bottom: 8rem;
+  }
+  /* A line: name on the left, then the counter and its total on one row. */
+  .guest-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    padding: 0.85rem var(--sk-space-md);
+    border-bottom: 1px dashed var(--sk-color-border-default);
+  }
+  .guest-line .guest-line-end {
+    gap: 0.75rem;
+    flex-wrap: nowrap;
+  }
+  .guest-line-total {
+    min-width: 4.5rem;
+  }
+  .guest-line .guest-stepper {
+    grid-template-columns: 2rem 1.75rem 2rem;
+    height: 2.25rem;
+    border-color: var(--sk-color-success);
+    border-radius: 10px;
+    background: var(--sk-color-success-soft);
+  }
+  .guest-line .guest-stepper button {
+    height: 100%;
+    background: none;
+    color: var(--sk-color-success-text);
+  }
+  .guest-line .guest-stepper > span {
+    color: var(--sk-color-success-text);
+  }
+  /* Place order sits at the foot of the screen, like the View order bar on the menu. */
+  .guest-panel-foot.guest-place-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    padding: 0.75rem var(--sk-space-md) max(0.75rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--sk-color-border-default);
+    border-radius: 18px 18px 0 0;
+    background: var(--sk-color-bg-elevated);
+    box-shadow: var(--sk-shadow-lg);
+  }
+  .guest-place-bar .guest-place.guest-place,
+  .guest-place-bar .guest-place.guest-place:hover:not(:disabled) {
+    min-height: 3.25rem;
+    border-radius: 14px;
+    background: var(--sk-color-success);
+    color: var(--sk-color-text-inverse);
+    font-weight: 700;
+  }
+  .guest-place-bar .guest-place.guest-place:disabled {
+    opacity: 0.45;
+  }
+
+  /* The dish sheet: each choice a full-width row that lights up when picked. */
+  .guest-choices > label,
+  .guest-choice {
+    min-height: 3rem;
+    margin-top: 0.4rem;
+    padding: 0 0.85rem;
+    border: 1px solid var(--sk-color-border-default);
+    border-radius: 12px;
+  }
+  .guest-choices > label:has(input:checked),
+  .guest-choice:has(input:checked) {
+    border-color: var(--sk-color-success);
+    background: var(--sk-color-success-soft);
+  }
+  .guest-sheet-photo {
+    aspect-ratio: 16 / 10;
+    border-radius: 16px;
+  }
+}
+
+/* The toast itself takes taps; the strip it sits in (inline style in TableOrderPage) does not. */
+.guest-toast > * {
+  pointer-events: auto;
 }

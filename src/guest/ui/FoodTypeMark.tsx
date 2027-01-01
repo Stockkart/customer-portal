@@ -11,14 +11,20 @@ const MARKS = {
  * The veg / non-veg mark beside a dish name: a square with a dot (veg green, egg amber) or a
  * triangle (non-veg red). Nothing for a dish the shop has not marked.
  */
-export function FoodTypeMark({ foodType }: { foodType?: GuestMenuItem['foodType'] }) {
+export function FoodTypeMark({
+  foodType,
+  decorative = false,
+}: {
+  foodType?: GuestMenuItem['foodType'];
+  /** Beside a label that already says Veg / Non-veg: hidden from screen readers. */
+  decorative?: boolean;
+}) {
   if (!foodType) return null;
   const mark = MARKS[foodType];
   return (
     <Box
       as="span"
-      role="img"
-      aria-label={mark.label}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': mark.label })}
       style={{
         display: 'inline-grid',
         placeItems: 'center',

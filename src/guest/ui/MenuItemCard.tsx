@@ -39,7 +39,11 @@ export function MenuItemCard({ item, cart, onChange, onOpen, onReview }: MenuIte
   const photoSrc = item.photoUrl && !photoFailed ? guestPhotoSrc(item.photoUrl) : null;
 
   return (
-    <Box className={`guest-tile${item.soldOut ? ' guest-tile-off' : ''}`}>
+    <Box
+      className={`guest-tile${item.soldOut ? ' guest-tile-off' : ''}${
+        photoSrc ? ' guest-tile-has-photo' : ''
+      }`}
+    >
       <Button
         variant="ghost"
         className="guest-tile-tap"

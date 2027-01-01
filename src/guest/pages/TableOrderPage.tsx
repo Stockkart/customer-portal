@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { useParams } from 'react-router';
-import { Menu, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu, Search } from 'lucide-react';
 import { useSidebarSwipe } from '@inventory-platform/shell';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -14,6 +22,7 @@ import {
   SegmentedControl,
   Stack,
   Text,
+  Toast,
   shellChrome,
 } from '@inventory-platform/ui-kit';
 import { cafeGuestApi, GuestApiError } from '../api/cafe-guest.api';
@@ -49,6 +58,18 @@ export function meta() {
 }
 
 const ORDERS_POLL_MS = 5000;
+const TOAST_MS = 4000;
+const TOAST_STYLE: CSSProperties = {
+  position: 'fixed',
+  top: 'calc(env(safe-area-inset-top) + 4.75rem)',
+  left: 0,
+  right: 0,
+  zIndex: 1000,
+  display: 'flex',
+  justifyContent: 'center',
+  pointerEvents: 'none',
+};
+type ToastVariant = NonNullable<ComponentProps<typeof Toast>['variant']>;
 // Fixed header (64px) and the pinned Menu / Order switch (56px); must match .guest-section in app/styles.css.
 const PINNED_HEIGHT = 120;
 
@@ -65,7 +86,20 @@ export function TableOrderPage() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [orderType, setOrderType] = useState<GuestOrderType>('DINE_IN');
   const [voucherCode, setVoucherCode] = useState('');
-  const [notice, setNotice] = useState<string | null>(null);
+  // What the last action did ("Order #12 placed."), shown as a toast that goes away on its own.
+  const [toast, setToast] = useState<{ message: string; variant: ToastVariant; at: number } | null>(
+    null,
+  );
+  const notify = useCallback(
+    (message: string, variant: ToastVariant = 'success') =>
+      setToast({ message, variant, at: Date.now() }),
+    [],
+  );
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   const [tab, setTab] = useState<'menu' | 'order'>('menu');
   // Phone drawer. Null until first used, so the Menu pill takes focus only after a close.
   const [drawerOpen, setDrawerOpen] = useState<boolean | null>(null);
@@ -128,9 +162,9 @@ export function TableOrderPage() {
     // 410: the cashier closed the session. Forget it; the next order opens a new one.
     if (orders.error instanceof GuestApiError && orders.error.status === 410) {
       forgetSession();
-      setNotice('Your table session has ended. You can order again.');
+      notify('Your table session has ended. You can order again.', 'default');
     }
-  }, [orders.error, forgetSession]);
+  }, [orders.error, forgetSession, notify]);
 
   const sections = menu.data?.sections ?? [];
   const available = filtersWorthShowing(sections.flatMap((section) => section.items));
@@ -190,10 +224,12 @@ export function TableOrderPage() {
       setCart({});
       setVoucherCode('');
       setOrderType('DINE_IN');
-      setNotice(`Order #${order.orderNo} placed.`);
+      notify(`Order #${order.orderNo} placed.`);
+      window.scrollTo(0, 0);
       void queryClient.invalidateQueries({ queryKey: ['cafe-guest-orders'] });
     },
     onError: (error) => {
+      notify(messageOf(error), 'error');
       if (error instanceof GuestApiError && error.status === 410) {
         forgetSession();
         attemptKey.current = null;
@@ -204,6 +240,8 @@ export function TableOrderPage() {
   const claim = useMutation({
     mutationFn: (orderId: string) => cafeGuestApi.paidClaim(secret as string, orderId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['cafe-guest-orders'] }),
+    onError: () =>
+      notify('We could not tell the cafe you paid. Check your connection and tap again.', 'error'),
   });
 
   if (menu.isPending) return <CenteredLoader />;
@@ -240,7 +278,8 @@ export function TableOrderPage() {
     window.scrollTo(0, 0);
   };
   const toggleBestseller = () => setFilter((f) => ({ ...f, bestseller: !f.bestseller }));
-  const placed = orders.data ?? [];
+  // Newest first, so the order just placed sits at the top, under the toast.
+  const placed = [...(orders.data ?? [])].sort((a, b) => b.orderNo - a.orderNo);
 
   return (
     <>
@@ -302,10 +341,15 @@ export function TableOrderPage() {
             </Box>
           ) : null}
 
-          {notice ? (
-            <Box mb="sm">
-              <Alert variant="success">{notice}</Alert>
-            </Box>
+          {tab === 'order' && !wide ? (
+            <Button
+              variant="ghost"
+              className="guest-back"
+              leftIcon={<ChevronLeft size={18} aria-hidden="true" />}
+              onClick={() => openTab('menu')}
+            >
+              Back to menu
+            </Button>
           ) : null}
 
           {tab === 'order' ? (
@@ -333,7 +377,6 @@ export function TableOrderPage() {
                   disabled={place.isPending}
                 />
               }
-              error={place.isError ? messageOf(place.error) : null}
               onPlace={() => place.mutate()}
               onShowMenu={() => openTab('menu')}
             >
@@ -348,7 +391,6 @@ export function TableOrderPage() {
                       order={order}
                       menu={data}
                       claiming={claim.isPending}
-                      claimFailed={claim.isError && claim.variables === order.id}
                       onPaid={() => claim.mutate(order.id)}
                     />
                   ))}
@@ -357,20 +399,42 @@ export function TableOrderPage() {
             </OrderTab>
           ) : (
             <Box as="section" aria-label="Menu" className="guest-panel guest-catalog">
-              {wide ? null : (
-                <Box className="guest-search">
-                  <Search size={16} aria-hidden="true" />
-                  <Input
-                    type="search"
-                    aria-label="Search the menu"
-                    placeholder="Search the menu"
-                    value={query}
-                    maxLength={40}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                </Box>
-              )}
-              <FoodFilter filter={filter} available={available} onChange={setFilter} />
+              <Box className="guest-toolbar">
+                {wide ? null : (
+                  <Box className="guest-search">
+                    <Search size={16} aria-hidden="true" />
+                    <Input
+                      type="search"
+                      aria-label="Search the menu"
+                      placeholder="Search the menu"
+                      value={query}
+                      maxLength={40}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                  </Box>
+                )}
+                <FoodFilter filter={filter} available={available} onChange={setFilter} />
+                {wide ? null : (
+                  <Box as="nav" aria-label="Jump to a section" className="guest-chips">
+                    {data.sections.map((section, index) =>
+                      counts[index] > 0 ? (
+                        <Button
+                          key={section.title}
+                          size="sm"
+                          variant="outline"
+                          className="guest-chip"
+                          aria-current={activeSection === index ? 'true' : undefined}
+                          onClick={() => jumpTo(index)}
+                        >
+                          <Text as="span" className="guest-title">
+                            {section.title}
+                          </Text>
+                        </Button>
+                      ) : null,
+                    )}
+                  </Box>
+                )}
+              </Box>
               {/* Bestseller lives in the sidebar; a phone still shows that it is on. */}
               {!wide && filter.bestseller ? (
                 <Button
@@ -441,18 +505,46 @@ export function TableOrderPage() {
         </Box>
       </AppShell>
 
-      {/* The Order tab ends in Place order and a sheet in its Add button: the pill stays off both. */}
+      {/* On the body, pinned by inline style, so it never lands at the foot of the page. */}
+      {toast
+        ? createPortal(
+            <Box className="guest-toast" style={TOAST_STYLE}>
+              <Toast
+                key={toast.at}
+                message={toast.message}
+                variant={toast.variant}
+                onClose={() => setToast(null)}
+              />
+            </Box>,
+            document.body,
+          )
+        : null}
+
+      {/* The Order tab ends in Place order and a sheet in its Add button: the bar stays off both. */}
       {!wide && !drawerOpen && !openDish && tab === 'menu' ? (
-        <Button
-          size="lg"
-          autoFocus={drawerOpen === false}
-          aria-label="Menu sections"
-          leftIcon={<Menu size={20} aria-hidden="true" />}
-          className="guest-menu-pill"
-          onClick={openDrawer}
-        >
-          Menu
-        </Button>
+        <Box className="guest-bottom">
+          <Button
+            size="lg"
+            autoFocus={drawerOpen === false}
+            aria-label="Menu sections"
+            leftIcon={<Menu size={20} aria-hidden="true" />}
+            className="guest-menu-pill"
+            onClick={openDrawer}
+          >
+            Menu
+          </Button>
+          {picked > 0 ? (
+            <Button size="lg" className="guest-cart-bar" onClick={() => openTab('order')}>
+              <Text as="span" className="guest-cart-count">
+                {`${picked} ${picked === 1 ? 'item' : 'items'} added`}
+              </Text>
+              <Inline as="span" gap="xs" align="center">
+                View order
+                <ChevronRight size={18} aria-hidden="true" />
+              </Inline>
+            </Button>
+          ) : null}
+        </Box>
       ) : null}
 
       {openDish ? (
