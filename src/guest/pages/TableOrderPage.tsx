@@ -8,7 +8,15 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams } from 'react-router';
-import { BadgePercent, ChevronLeft, ChevronRight, Menu, Search } from 'lucide-react';
+import {
+  BadgePercent,
+  ChevronRight,
+  Menu,
+  ReceiptText,
+  Search,
+  ShoppingBag,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { useSidebarSwipe } from '@inventory-platform/shell';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -59,6 +67,8 @@ export function meta() {
 
 const ORDERS_POLL_MS = 5000;
 const TOAST_MS = 4000;
+/** Menu, the cart (Order) and, on a phone, the orders already placed. */
+type GuestTab = 'menu' | 'order' | 'orders';
 const TOAST_STYLE: CSSProperties = {
   position: 'fixed',
   top: 'calc(env(safe-area-inset-top) + 4.75rem)',
@@ -100,7 +110,7 @@ export function TableOrderPage() {
     const timer = window.setTimeout(() => setToast(null), TOAST_MS);
     return () => window.clearTimeout(timer);
   }, [toast]);
-  const [tab, setTab] = useState<'menu' | 'order'>('menu');
+  const [tab, setTab] = useState<GuestTab>('menu');
   // Phone drawer. Null until first used, so the Menu pill takes focus only after a close.
   const [drawerOpen, setDrawerOpen] = useState<boolean | null>(null);
   const [query, setQuery] = useState('');
@@ -225,6 +235,7 @@ export function TableOrderPage() {
       setVoucherCode('');
       setOrderType('DINE_IN');
       notify(`Order #${order.orderNo} placed.`);
+      if (!wide) setTab('orders');
       window.scrollTo(0, 0);
       void queryClient.invalidateQueries({ queryKey: ['cafe-guest-orders'] });
     },
@@ -273,13 +284,31 @@ export function TableOrderPage() {
     setScrollTarget(index);
     if (drawerOpen) setDrawerOpen(false);
   };
-  const openTab = (next: 'menu' | 'order') => {
+  const openTab = (next: GuestTab) => {
     setTab(next);
     window.scrollTo(0, 0);
   };
   const toggleBestseller = () => setFilter((f) => ({ ...f, bestseller: !f.bestseller }));
   // Newest first, so the order just placed sits at the top, under the toast.
   const placed = [...(orders.data ?? [])].sort((a, b) => b.orderNo - a.orderNo);
+  const owing = placed.some((o) => o.balance > 0 && o.status !== 'REJECTED');
+
+  const placedList = placed.length ? (
+    <Stack gap="sm" as="section" aria-label="Your orders" className="guest-orders">
+      <Text as="h2" weight="semibold">
+        Your orders
+      </Text>
+      {placed.map((order) => (
+        <OrderCard
+          key={order.id}
+          order={order}
+          menu={data}
+          claiming={claim.isPending}
+          onPaid={() => claim.mutate(order.id)}
+        />
+      ))}
+    </Stack>
+  ) : null;
 
   return (
     <>
@@ -326,7 +355,7 @@ export function TableOrderPage() {
           <Box className="guest-tabs">
             <SegmentedControl
               aria-label="Show the menu or your order"
-              value={tab}
+              value={tab === 'orders' ? 'order' : tab}
               onChange={openTab}
               options={[
                 { value: 'menu', label: 'Menu' },
@@ -341,18 +370,22 @@ export function TableOrderPage() {
             </Box>
           ) : null}
 
-          {tab === 'order' && !wide ? (
-            <Button
-              variant="ghost"
-              className="guest-back"
-              leftIcon={<ChevronLeft size={18} aria-hidden="true" />}
-              onClick={() => openTab('menu')}
-            >
-              Back to menu
-            </Button>
-          ) : null}
-
-          {tab === 'order' ? (
+          {tab === 'orders' && !wide ? (
+            placed.length ? (
+              placedList
+            ) : (
+              <Box as="section" aria-label="Your orders" className="guest-panel guest-orders-empty">
+                <ReceiptText size={36} aria-hidden="true" />
+                <Text weight="semibold">No orders yet</Text>
+                <Text variant="caption" color="secondary" align="center">
+                  Orders you place at this table show here, with what the kitchen is doing.
+                </Text>
+                <Button variant="outline" onClick={() => openTab('menu')}>
+                  See the menu
+                </Button>
+              </Box>
+            )
+          ) : tab !== 'menu' ? (
             <OrderTab
               qrToken={qrToken}
               menu={data}
@@ -380,22 +413,7 @@ export function TableOrderPage() {
               onPlace={() => place.mutate()}
               onShowMenu={() => openTab('menu')}
             >
-              {placed.length ? (
-                <Stack gap="sm" as="section" aria-label="Your orders">
-                  <Text as="h2" weight="semibold">
-                    Your orders
-                  </Text>
-                  {placed.map((order) => (
-                    <OrderCard
-                      key={order.id}
-                      order={order}
-                      menu={data}
-                      claiming={claim.isPending}
-                      onPaid={() => claim.mutate(order.id)}
-                    />
-                  ))}
-                </Stack>
-              ) : null}
+              {wide ? placedList : null}
             </OrderTab>
           ) : (
             <Box as="section" aria-label="Menu" className="guest-panel guest-catalog">
@@ -533,7 +551,7 @@ export function TableOrderPage() {
           )
         : null}
 
-      {/* The Order tab ends in Place order and a sheet in its Add button: the bar stays off both. */}
+      {/* Phone: the sections button and the cart bar float over the menu, above the tab bar. */}
       {!wide && !drawerOpen && !openDish && tab === 'menu' ? (
         <Box className="guest-bottom">
           <Button
@@ -544,7 +562,7 @@ export function TableOrderPage() {
             className="guest-menu-pill"
             onClick={openDrawer}
           >
-            Menu
+            Sections
           </Button>
           {picked > 0 ? (
             <Button size="lg" className="guest-cart-bar" onClick={() => openTab('order')}>
@@ -556,22 +574,66 @@ export function TableOrderPage() {
                 <ChevronRight size={18} aria-hidden="true" />
               </Inline>
             </Button>
-          ) : placed.length ? (
-            // Once the cart is empty there is no Order tab on a phone: this is the way back.
-            <Button
-              size="lg"
-              className="guest-cart-bar guest-orders-bar"
-              onClick={() => openTab('order')}
-            >
-              <Text as="span" className="guest-cart-count">
-                {`${placed.length} ${placed.length === 1 ? 'order' : 'orders'} placed`}
-              </Text>
-              <Inline as="span" gap="xs" align="center">
-                Your orders
-                <ChevronRight size={18} aria-hidden="true" />
-              </Inline>
-            </Button>
           ) : null}
+        </Box>
+      ) : null}
+
+      {!wide && !drawerOpen && !openDish ? (
+        <Box as="nav" aria-label="Pages" className="guest-nav-bar">
+          {(
+            [
+              {
+                id: 'menu',
+                label: 'Menu',
+                icon: UtensilsCrossed,
+                name: 'Go to the menu',
+                count: 0,
+              },
+              {
+                id: 'order',
+                label: 'Order',
+                icon: ShoppingBag,
+                name: `Your order, ${picked} ${picked === 1 ? 'item' : 'items'}`,
+                count: picked,
+              },
+              {
+                id: 'orders',
+                label: 'Orders',
+                icon: ReceiptText,
+                name: `Your orders, ${placed.length} placed`,
+                count: placed.length,
+              },
+            ] as const
+          ).map((item) => {
+            const Glyph = item.icon;
+            return (
+              <Button
+                key={item.id}
+                variant="ghost"
+                className="guest-nav-tab"
+                aria-label={item.name}
+                aria-current={tab === item.id ? 'page' : undefined}
+                onClick={() => openTab(item.id)}
+              >
+                <Box as="span" className="guest-nav-icon">
+                  <Glyph size={22} aria-hidden="true" />
+                  {item.count > 0 ? (
+                    <Text
+                      as="span"
+                      className={`guest-nav-badge${
+                        item.id === 'orders' && owing ? ' guest-nav-badge-due' : ''
+                      }`}
+                    >
+                      {item.count > 9 ? '9+' : item.count}
+                    </Text>
+                  ) : null}
+                </Box>
+                <Text as="span" className="guest-nav-label">
+                  {item.label}
+                </Text>
+              </Button>
+            );
+          })}
         </Box>
       ) : null}
 
