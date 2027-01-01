@@ -88,6 +88,9 @@ function renderPage(path = '/t/tok1') {
 }
 
 const openOrderTab = () => fireEvent.click(screen.getByRole('button', { name: /^Order · / }));
+// On a phone the placed orders have their own tab in the bottom bar.
+const openOrdersTab = () =>
+  fireEvent.click(screen.getByRole('button', { name: /^Your orders, \d+ placed$/ }));
 const openSidebar = () => fireEvent.click(screen.getByRole('button', { name: 'Menu sections' }));
 const swipe = (target: Element, from: number, to: number) => {
   fireEvent.touchStart(target, { touches: [{ clientX: from, clientY: 300 }] });
@@ -215,6 +218,41 @@ describe('TableOrderPage', () => {
     ).toBe(true);
   });
 
+  it('offers the way back to placed orders from the menu once the cart is empty', async () => {
+    window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+    api.orders.mockResolvedValue([order()]);
+    renderPage();
+    await screen.findByRole('heading', { name: 'Brew Co' });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Your orders, 1 placed' }));
+
+    expect(await screen.findByRole('article', { name: 'Order 12' })).toBeTruthy();
+    // The cart is its own tab: placed orders are not repeated under it on a phone.
+    openOrderTab();
+    expect(screen.queryByRole('article', { name: 'Order 12' })).toBeNull();
+  });
+
+  it('says so on the Orders tab before anything is placed', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Brew Co' });
+    openOrdersTab();
+    expect(screen.getByText('No orders yet')).toBeTruthy();
+  });
+
+  it('opens the orders after placing one', async () => {
+    api.orders.mockResolvedValue([order()]);
+    localStorage.setItem(
+      'stockkart.cafe.guest',
+      JSON.stringify({ name: 'Asha', phone: '9876543210' }),
+    );
+    api.firstOrder.mockResolvedValue(order());
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add one Latte' }));
+    openOrderTab();
+    fireEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    expect(await screen.findByRole('article', { name: 'Order 12' })).toBeTruthy();
+  });
+
   it('shows the server amounts, the UPI id and an I have paid button for an unpaid order', async () => {
     window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
     api.orders.mockResolvedValue([order()]);
@@ -222,7 +260,7 @@ describe('TableOrderPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Brew Co' });
     expect(screen.queryByRole('region', { name: 'Your orders' })).toBeNull();
-    openOrderTab();
+    openOrdersTab();
     expect(await screen.findByText('Total ₹240.00')).toBeTruthy();
     expect(screen.getByText('Pay ₹240.00 for this order')).toBeTruthy();
     expect(screen.queryByText(/Collect/)).toBeNull();
@@ -238,7 +276,7 @@ describe('TableOrderPage', () => {
     api.paidClaim.mockRejectedValue(new Error('offline'));
     renderPage();
     await screen.findByRole('heading', { name: 'Brew Co' });
-    openOrderTab();
+    openOrdersTab();
     fireEvent.click(await screen.findByRole('button', { name: 'I have paid' }));
     expect(await screen.findByText(/could not tell the cafe you paid/)).toBeTruthy();
   });
@@ -721,7 +759,7 @@ describe('TableOrderPage', () => {
       ]);
       renderPage();
       await screen.findByRole('heading', { name: 'Brew Co' });
-      openOrderTab();
+      openOrdersTab();
       const card = await screen.findByRole('article', { name: 'Order 12' });
       expect(within(card).getByText('Thin crust, Paneer')).toBeTruthy();
 
