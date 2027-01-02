@@ -292,9 +292,36 @@ export function TableOrderPage() {
   // Newest first, so the order just placed sits at the top, under the toast.
   const placed = [...(orders.data ?? [])].sort((a, b) => b.orderNo - a.orderNo);
   const owing = placed.some((o) => o.balance > 0 && o.status !== 'REJECTED');
+  // A Shop QR guest: their token, and the table once the staff give them one.
+  const token = placed.find((o) => o.tokenNo)?.tokenNo ?? null;
+  const latest = placed[0];
+  const seatedAt =
+    token && latest && !latest.tableName.startsWith('Token ') && latest.tableName !== 'No table'
+      ? latest.tableName
+      : null;
+  const where = data.shopQr
+    ? token
+      ? `Token ${token} · ${seatedAt ? `Table ${seatedAt}` : 'Order at counter'}`
+      : 'Order at counter'
+    : `Ordering at ${data.tableName}`;
 
   const placedList = placed.length ? (
     <Stack gap="sm" as="section" aria-label="Your orders" className="guest-orders">
+      {token ? (
+        <Box className="guest-token" role="status" aria-label={`Your token ${token}`}>
+          <Text as="span" className="guest-token-label">
+            Your token
+          </Text>
+          <Text as="span" className="guest-token-no">
+            {token}
+          </Text>
+          <Text as="span" variant="caption" color="secondary">
+            {seatedAt
+              ? `Your table: ${seatedAt}`
+              : 'The staff call this number. Show it at the counter.'}
+          </Text>
+        </Box>
+      ) : null}
       <Text as="h2" weight="semibold">
         Your orders
       </Text>
@@ -344,7 +371,7 @@ export function TableOrderPage() {
                 {data.shopName}
               </Text>
               <Text as="p" truncate variant="caption" color="secondary">
-                {`Ordering at ${data.tableName}`}
+                {where}
               </Text>
             </Box>
             <ThemeSwitch />

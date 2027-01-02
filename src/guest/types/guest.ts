@@ -75,6 +75,8 @@ export interface GuestMenu {
   offers?: GuestOffer[] | null;
   /** One customer per table and somebody has it. Absent from an older API. */
   tableTaken?: boolean;
+  /** Opened from the shop's QR without a table: the guest gets a token. Absent from an older API. */
+  shopQr?: boolean;
 }
 
 export interface GuestOffer {
@@ -117,7 +119,10 @@ export interface GuestOrderLine {
 export interface GuestOrder {
   id: string;
   orderNo: number;
+  /** The table, or "Token 12" while a Shop QR guest has none. */
   tableName: string;
+  /** A Shop QR guest's token; null or absent at a table. */
+  tokenNo?: string | null;
   status: GuestOrderStatus;
   /** The cafe has handed the food over. Absent from an older API. */
   delivered?: boolean;
