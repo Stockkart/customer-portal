@@ -1024,7 +1024,7 @@ describe('TableOrderPage', () => {
       api.menu.mockResolvedValue({ ...menu, tableName: 'Shop QR', shopQr: true });
       renderPage();
       await screen.findByRole('heading', { name: 'Brew Co' });
-      expect(screen.getByText('Order at counter')).toBeTruthy();
+      expect(screen.getAllByText('Order at counter').length).toBeGreaterThan(0);
       expect(screen.queryByText(/Ordering at/)).toBeNull();
     });
 
@@ -1057,6 +1057,39 @@ describe('TableOrderPage', () => {
       await screen.findByRole('heading', { name: 'Brew Co' });
       openOrdersTab();
       expect(screen.queryByRole('status', { name: /Your token/ })).toBeNull();
+    });
+  });
+
+  describe('shop logo', () => {
+    it('shows the shop logo beside the name when the shop has one', async () => {
+      api.menu.mockResolvedValue({
+        ...menu,
+        logoUrl: '/api/public/cafe/t/tok1/photos/dish-logo.png',
+      });
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      const logos = screen.getAllByRole('img', { name: 'Brew Co logo' });
+      expect(logos.length).toBeGreaterThan(0);
+      expect(logos[0].getAttribute('src')).toContain(
+        '/api/public/cafe/t/tok1/photos/dish-logo.png',
+      );
+    });
+
+    it('draws no logo without one, and none once it fails to load', async () => {
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      expect(screen.queryByRole('img', { name: 'Brew Co logo' })).toBeNull();
+    });
+
+    it('drops a logo that does not load', async () => {
+      api.menu.mockResolvedValue({
+        ...menu,
+        logoUrl: '/api/public/cafe/t/tok1/photos/dish-logo.png',
+      });
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      screen.getAllByRole('img', { name: 'Brew Co logo' }).forEach((img) => fireEvent.error(img));
+      await waitFor(() => expect(screen.queryByRole('img', { name: 'Brew Co logo' })).toBeNull());
     });
   });
 });

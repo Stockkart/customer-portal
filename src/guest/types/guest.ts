@@ -63,6 +63,8 @@ export interface GuestMenuSection {
 
 export interface GuestMenu {
   shopName: string;
+  /** The shop's logo, relative to the API origin like a dish photo; absent when none. */
+  logoUrl?: string | null;
   tableName: string;
   pricesIncludeGst: boolean;
   paymentTiming: CafePaymentTiming;

@@ -46,6 +46,7 @@ import type { GuestMenu, GuestMenuItem, GuestOrderType } from '../types/guest';
 import { MenuItemCard } from '../ui/MenuItemCard';
 import { MenuSidebar } from '../ui/MenuSidebar';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
+import { ShopLogo } from '../ui/ShopLogo';
 import { OrderCard } from '../ui/OrderCard';
 import { OrderTab } from '../ui/OrderTab';
 import { VoucherField } from '../ui/VoucherField';
@@ -366,6 +367,7 @@ export function TableOrderPage() {
         }
         header={
           <Box className={`${shellChrome.headerBar} guest-header`}>
+            <ShopLogo url={data.logoUrl} shopName={data.shopName} />
             <Box flex="1" minWidth="0" className={shellChrome.headerTitle}>
               <Text as="h1" truncate variant="title" weight="semibold">
                 {data.shopName}
