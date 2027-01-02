@@ -1018,4 +1018,45 @@ describe('TableOrderPage', () => {
       expect(screen.getByText('Tea')).toBeTruthy();
     });
   });
+
+  describe('Shop QR (no table)', () => {
+    it('says Order at counter instead of a table', async () => {
+      api.menu.mockResolvedValue({ ...menu, tableName: 'Shop QR', shopQr: true });
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      expect(screen.getByText('Order at counter')).toBeTruthy();
+      expect(screen.queryByText(/Ordering at/)).toBeNull();
+    });
+
+    it('shows the token big on Orders, then the table once the staff give one', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+      api.menu.mockResolvedValue({ ...menu, tableName: 'Shop QR', shopQr: true });
+      api.orders.mockResolvedValue([order({ tokenNo: '12', tableName: 'Token 12' })]);
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      expect(await screen.findByText('Token 12 · Order at counter')).toBeTruthy();
+      openOrdersTab();
+      expect(screen.getByRole('status', { name: 'Your token 12' })).toBeTruthy();
+      expect(screen.getByText(/Show it at the counter/)).toBeTruthy();
+    });
+
+    it('names the table the staff assigned', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+      api.menu.mockResolvedValue({ ...menu, tableName: 'Shop QR', shopQr: true });
+      api.orders.mockResolvedValue([order({ tokenNo: '12', tableName: 'T5' })]);
+      renderPage();
+      expect(await screen.findByText('Token 12 · Table T5')).toBeTruthy();
+      openOrdersTab();
+      expect(screen.getByText('Your table: T5')).toBeTruthy();
+    });
+
+    it('shows no token at a table', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+      api.orders.mockResolvedValue([order()]);
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openOrdersTab();
+      expect(screen.queryByRole('status', { name: /Your token/ })).toBeNull();
+    });
+  });
 });

@@ -1206,3 +1206,30 @@ input[type='number']::-webkit-inner-spin-button {
     margin: 0;
   }
 }
+
+/* A Shop QR guest's token: the number the staff call (cafe Shop QR). */
+.guest-token {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 1rem;
+  border: 1px dashed color-mix(in srgb, var(--sk-color-success) 55%, transparent);
+  border-radius: 16px;
+  background: var(--sk-color-success-soft);
+  text-align: center;
+}
+.guest-token .guest-token-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sk-color-success-text);
+}
+.guest-token .guest-token-no {
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--sk-color-text-primary);
+}
