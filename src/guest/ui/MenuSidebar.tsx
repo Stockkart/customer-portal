@@ -12,6 +12,7 @@ import { Menu, Search } from 'lucide-react';
 import type { DishFilter } from '../lib/dishFilter';
 import type { GuestMenu } from '../types/guest';
 import { toneClass } from '../lib/guestView';
+import { ShopLogo } from './ShopLogo';
 
 interface MenuSidebarProps {
   menu: GuestMenu;
@@ -45,12 +46,13 @@ export function MenuSidebar({
   return (
     <>
       <Box className={shellChrome.sidebarHeader} display="flex" justify="between" gap="sm">
-        <Box minWidth="0">
+        <ShopLogo url={menu.logoUrl} shopName={menu.shopName} className="guest-logo-rail" />
+        <Box minWidth="0" flex="1">
           <Text truncate weight="semibold" className="guest-rail-title">
             {menu.shopName}
           </Text>
           <Text as="p" truncate variant="caption" className="guest-rail-note">
-            {menu.tableName}
+            {menu.shopQr ? 'Order at counter' : menu.tableName}
           </Text>
         </Box>
         {onClose ? (

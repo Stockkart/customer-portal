@@ -1233,3 +1233,37 @@ input[type='number']::-webkit-inner-spin-button {
   font-variant-numeric: tabular-nums;
   color: var(--sk-color-text-primary);
 }
+
+/* The shop's logo beside its name (cafe menu logo): a rounded tile on a light ground. */
+.guest-logo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border: 1px solid var(--sk-color-border-default);
+  border-radius: 12px;
+  background: var(--sk-color-bg-elevated);
+}
+.guest-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.guest-header:has(.guest-logo) .guest-header-table,
+.guest-header:has(.guest-logo) h1 {
+  line-height: 1.2;
+}
+.guest-logo-rail {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+}
+/* With a logo, the header's accent bar is not needed between the logo and the name. */
+.guest-header:has(.guest-logo) > [class*='headerTitle'] {
+  padding-left: 0;
+}
+.guest-header:has(.guest-logo) > [class*='headerTitle']::before {
+  display: none;
+}
