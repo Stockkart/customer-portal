@@ -28,6 +28,10 @@ interface OrderCardProps {
 export function OrderCard({ order, menu, claiming, onPaid }: OrderCardProps) {
   const owes = order.balance > 0 && order.status !== 'REJECTED';
   const showUpi = owes && Boolean(menu.upiId || menu.upiQrImageUrl);
+  // Pay first waits for the money; pay any time lets the guest pay before the kitchen has it.
+  const canSayPaid =
+    order.status === 'AWAITING_PAYMENT' ||
+    (menu.paymentTiming === 'PAY_ANY' && order.status === 'READY' && owes);
   return (
     <Box
       as="article"
@@ -124,7 +128,7 @@ export function OrderCard({ order, menu, claiming, onPaid }: OrderCardProps) {
                 style={{ alignSelf: 'center', maxWidth: '100%', height: 'auto' }}
               />
             ) : null}
-            {order.status === 'AWAITING_PAYMENT' ? (
+            {canSayPaid ? (
               <Button size="lg" fullWidth loading={claiming} onClick={onPaid}>
                 I have paid
               </Button>

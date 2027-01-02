@@ -1,4 +1,5 @@
-export type CafePaymentTiming = 'PAY_FIRST' | 'PAY_LAST';
+/** Before cooking, after eating, or any time (the guest may pay before the food). */
+export type CafePaymentTiming = 'PAY_FIRST' | 'PAY_LAST' | 'PAY_ANY';
 
 export type GuestOrderStatus =
   | 'AWAITING_PAYMENT'

@@ -1092,4 +1092,28 @@ describe('TableOrderPage', () => {
       await waitFor(() => expect(screen.queryByRole('img', { name: 'Brew Co logo' })).toBeNull());
     });
   });
+
+  describe('pay any time', () => {
+    it('lets the guest say they paid before the food is sent', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+      api.menu.mockResolvedValue({ ...menu, paymentTiming: 'PAY_ANY' });
+      api.orders.mockResolvedValue([order({ status: 'READY' })]);
+      api.paidClaim.mockResolvedValue(order({ status: 'CUSTOMER_SAYS_PAID' }));
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openOrdersTab();
+      fireEvent.click(await screen.findByRole('button', { name: 'I have paid' }));
+      await waitFor(() => expect(api.paidClaim).toHaveBeenCalledWith('secret-1', 'o1'));
+    });
+
+    it('offers no I have paid on an unsent order when the shop pays after eating', async () => {
+      window.localStorage.setItem('stockkart.cafe.session.tok1', 'secret-1');
+      api.orders.mockResolvedValue([order({ status: 'READY' })]);
+      renderPage();
+      await screen.findByRole('heading', { name: 'Brew Co' });
+      openOrdersTab();
+      await screen.findByRole('article', { name: 'Order 12' });
+      expect(screen.queryByRole('button', { name: 'I have paid' })).toBeNull();
+    });
+  });
 });
